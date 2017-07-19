@@ -302,26 +302,34 @@ private class CellularIconViewModel(
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
     override val networkTypeIcon: Flow<Icon.Resource?> =
         combine(
-                iconInteractor.networkTypeIconGroup,
+                combine(iconInteractor.networkTypeIconGroup, iconInteractor.shouldShowFourgIcon) {
+                    group,
+                    shouldShowFourgIcon ->
+                    group to shouldShowFourgIcon
+                },
                 showNetworkTypeIcon,
                 iconInteractor.networkTypeIconCustomization,
                 iconInteractor.voWifiAvailable,
                 iconInteractor.isInService,
-            ) { networkTypeIconGroup, shouldShow, networkTypeIconCustomization, voWifiAvailable,
-                isInService ->
+            ) { (networkTypeIconGroup, shouldShowFourgIcon), shouldShow,
+                networkTypeIconCustomization, voWifiAvailable, isInService ->
                 val desc =
-                    if (networkTypeIconGroup.contentDescription != 0)
-                        ContentDescription.Resource(networkTypeIconGroup.contentDescription)
-                    else null
+                    if (networkTypeIconGroup.contentDescription != 0) {
+                        var contDesc: Int = networkTypeIconGroup.contentDescription
+                        if (shouldShowFourgIcon) contDesc = convertLteToFourg(contDesc)
+                        ContentDescription.Resource(contDesc)
+                    } else null
 // QTI_BEGIN: 2023-04-01: Data: SystemUI: Readapt VoWifi icon
                 val icon =
 // QTI_END: 2023-04-01: Data: SystemUI: Readapt VoWifi icon
                     if (voWifiAvailable) {
                         Icon.Resource(TelephonyIcons.VOWIFI.dataType, desc)
                     } else {
-                        if (networkTypeIconGroup.iconId != 0)
-                            Icon.Resource(networkTypeIconGroup.iconId, desc)
-                        else null
+                        if (networkTypeIconGroup.iconId != 0) {
+                            var contIcon: Int = networkTypeIconGroup.iconId
+                            if (shouldShowFourgIcon) contIcon = convertLteToFourg(contIcon)
+                            Icon.Resource(contIcon, desc)
+                        } else null
                     }
                 return@combine when {
                     voWifiAvailable -> icon
@@ -339,6 +347,29 @@ private class CellularIconViewModel(
             }
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.WhileSubscribed(), null)
+
+    private fun convertLteToFourg(res: Int): Int {
+        when (res) {
+            settingsLibR.string.data_connection_lte,
+            settingsLibR.string.data_connection_4g_lte -> {
+                return settingsLibR.string.data_connection_4g
+            }
+            settingsLibR.string.data_connection_lte_plus,
+            settingsLibR.string.data_connection_4g_lte_plus -> {
+                return settingsLibR.string.data_connection_4g_plus
+            }
+            TelephonyIcons.ICON_LTE,
+            TelephonyIcons.ICON_4G_LTE -> {
+                return TelephonyIcons.ICON_4G
+            }
+            TelephonyIcons.ICON_LTE_PLUS,
+            TelephonyIcons.ICON_4G_LTE_PLUS -> {
+                return TelephonyIcons.ICON_4G_PLUS
+            }
+            else -> {}
+        }
+        return res
+    }
     override val networkTypeBackground =
         iconInteractor.showSliceAttribution
             .map {

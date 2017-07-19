@@ -176,6 +176,12 @@ fun BuildScope.MobileIconInteractorKairosAdapter(
                         "MobileIconInteractorKairosAdapter(subId=$subscriptionId).carrierNetworkChangeActive"
                     }
                 ),
+            shouldShowFourgIcon =
+                shouldShowFourgIcon.toStateFlow(
+                    nameTag {
+                        "MobileIconInteractorKairosAdapter(subId=$subscriptionId).shouldShowFourgIcon"
+                    }
+                ),
         )
     }
 
@@ -205,6 +211,7 @@ private class MobileIconInteractorKairosAdapter(
     override val isVoWifiForceHidden: StateFlow<Boolean>,
     override val isAllowedDuringAirplaneMode: StateFlow<Boolean>,
     override val carrierNetworkChangeActive: StateFlow<Boolean>,
+    override val shouldShowFourgIcon: StateFlow<Boolean>,
 ) : MobileIconInteractor {
     override val isConnectionFailed = MutableStateFlow(false)
     override val customizedNetworkName = MutableStateFlow(NetworkNameModel.IntentDerived("demo mode"))

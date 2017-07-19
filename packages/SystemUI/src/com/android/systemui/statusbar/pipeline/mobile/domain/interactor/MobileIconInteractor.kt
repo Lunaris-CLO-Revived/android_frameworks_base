@@ -162,6 +162,8 @@ interface MobileIconInteractor {
     /** True if the no internet icon should be hidden.  */
     val hideNoInternetState: Flow<Boolean>
 
+    val shouldShowFourgIcon: StateFlow<Boolean>
+
     val networkTypeIconCustomization: Flow<MobileIconCustomizationMode>
 
     val imsInfo: Flow<MobileIconCustomizationMode>
@@ -248,6 +250,29 @@ class MobileIconInteractorImpl(
                 scope,
                 started = SharingStarted.WhileSubscribed(),
                 true,
+            )
+    private val SHOW_FOURG_ICON: String =
+        "system:" + Settings.System.SHOW_FOURG_ICON
+
+    override val shouldShowFourgIcon: StateFlow<Boolean> =
+        conflatedCallbackFlow {
+                val callback =
+                    object : TunerService.Tunable {
+                        override fun onTuningChanged(key: String, newValue: String?) {
+                            when (key) {
+                                SHOW_FOURG_ICON ->
+                                    trySend(TunerService.parseIntegerSwitch(newValue, false))
+                            }
+                        }
+                    }
+                Dependency.get(TunerService::class.java).addTunable(callback, SHOW_FOURG_ICON)
+
+                awaitClose { Dependency.get(TunerService::class.java).removeTunable(callback) }
+            }
+            .stateIn(
+                scope,
+                started = SharingStarted.WhileSubscribed(),
+                false,
             )
     // True if there exists _any_ icon override for this carrierId. Note that overrides can include
     // any or none of the icon groups defined in MobileMappings, so we still need to check on a

@@ -187,6 +187,7 @@ constructor(
                 latest(false) { carrierNetworkChangeActive }
             override val volteId: State<Int> = latest(0) { volteId }
             override val showSignalStrengthIcon: State<Boolean> = latest(true) { showSignalStrengthIcon }
+            override val shouldShowFourgIcon: State<Boolean> = latest(false) { shouldShowFourgIcon }
         }
 
     private fun trackedCommonViewModel(subId: Int) =
