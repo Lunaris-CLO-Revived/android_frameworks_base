@@ -73,6 +73,12 @@ constructor(
             interactor.shouldShowFrontCamera = value
         }
 
+    var lowQuality: Boolean
+        get() = interactor.lowQuality
+        set(value) {
+            interactor.lowQuality = value
+        }
+
     var shouldRecordDevice: Boolean
         get() =
             with(interactor) {
@@ -142,6 +148,10 @@ constructor(
 
     suspend fun onCameraHintShown() {
         screenCaptureCameraHintInteractor.onHintShown()
+    }
+
+    fun setLowQuality(lowQuality: Boolean) {
+        interactor.lowQuality = lowQuality
     }
 
     @AssistedFactory
