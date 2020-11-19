@@ -3164,7 +3164,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
     @VisibleForTesting
     void ensureWidgetViewsMemoryLimitLocked(Widget widget) {
         if ((UserHandle.getAppId(Binder.getCallingUid()) == Process.SYSTEM_UID)
-                || (widget.views == null)) {
+                || (widget.views == null)
+                || com.android.internal.util.lunaris.PixelPropsUtils.isSystemLauncher(
+                        Binder.getCallingUid())) {
             return;
         }
         long bitmapCacheMemoryUsage = widget.views.estimateMemoryUsage();
