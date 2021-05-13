@@ -79,6 +79,12 @@ constructor(
             interactor.lowQuality = value
         }
 
+    var longerDuration: Boolean
+        get() = interactor.longerDuration
+        set(value) {
+            interactor.longerDuration = value
+        }
+
     var shouldRecordDevice: Boolean
         get() =
             with(interactor) {
@@ -152,6 +158,10 @@ constructor(
 
     fun setLowQuality(lowQuality: Boolean) {
         interactor.lowQuality = lowQuality
+    }
+
+    fun setLongerDuration(longerDuration: Boolean) {
+        interactor.longerDuration = longerDuration
     }
 
     @AssistedFactory
