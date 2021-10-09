@@ -44,6 +44,7 @@ import com.android.systemui.statusbar.core.StatusBarEventForwardingModernization
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController
 import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
+import com.android.systemui.statusbar.policy.BurnInProtectionController
 import com.android.systemui.statusbar.policy.Clock
 import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.statusbar.window.StatusBarWindowControllerStore
@@ -89,6 +90,7 @@ private constructor(
     private val lazyShadeDisplaysRepository: Lazy<ShadeDisplaysRepository>,
     private val statusBarWindowControllerStore: StatusBarWindowControllerStore,
     private val tunerService: TunerService,
+    private val burnInProtectionController: BurnInProtectionController,
 ) : ViewController<PhoneStatusBarView>(view), TunerService.Tunable {
 
     private lateinit var clock: Clock
@@ -214,6 +216,9 @@ private constructor(
         tunerService.addTunable(this, STATUSBAR_EXTRA_PADDING_START)
         tunerService.addTunable(this, STATUSBAR_EXTRA_PADDING_TOP)
         tunerService.addTunable(this, STATUSBAR_EXTRA_PADDING_END)
+        if (mView.context.displayId == DEFAULT_DISPLAY) {
+            burnInProtectionController.setPhoneStatusBarView(mView)
+        }
     }
 
     override fun onTuningChanged(key: String?, newValue: String?) {
@@ -282,6 +287,9 @@ private constructor(
 
     @VisibleForTesting
     public override fun onViewDetached() {
+        if (mView.context.displayId == DEFAULT_DISPLAY) {
+            burnInProtectionController.setPhoneStatusBarView(null)
+        }
         tunerService.removeTunable(this)
         removeDarkReceivers()
         startSideContainer.setOnHoverListener(null)
@@ -507,6 +515,7 @@ private constructor(
         private val lazyShadeDisplaysRepository: Lazy<ShadeDisplaysRepository>,
         private val statusBarWindowControllerStore: StatusBarWindowControllerStore,
         private val tunerService: TunerService,
+        private val burnInProtectionController: BurnInProtectionController,
     ) {
         fun create(view: PhoneStatusBarView): PhoneStatusBarViewController {
             return PhoneStatusBarViewController(
@@ -533,6 +542,7 @@ private constructor(
                 lazyShadeDisplaysRepository,
                 statusBarWindowControllerStore,
                 tunerService,
+                burnInProtectionController,
             )
         }
     }
