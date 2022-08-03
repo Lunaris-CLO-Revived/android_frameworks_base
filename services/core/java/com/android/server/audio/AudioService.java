@@ -1875,10 +1875,13 @@ public class AudioService extends IAudioService.Stub
 
     private boolean isMultiFocus() {
         ContentResolver cr = mContext.getContentResolver();
+        boolean perAppVolumeEnabled = Settings.System.getIntForUser(cr,
+                Settings.System.SHOW_APP_VOLUME, 0, cr.getUserId()) != 0;
         boolean multiAudioFocusEnabledDefault =
                 audioFocusDesktop() && mContext.getResources().getBoolean(
                         com.android.internal.R.bool.config_multi_audio_focus_enabled_default);
-        return Settings.System.getIntForUser(cr, Settings.System.MULTI_AUDIO_FOCUS_ENABLED,
+        return perAppVolumeEnabled || Settings.System.getIntForUser(cr,
+                Settings.System.MULTI_AUDIO_FOCUS_ENABLED,
                 multiAudioFocusEnabledDefault ? 1 : 0, cr.getUserId()) != 0;
     }
 
@@ -12290,6 +12293,8 @@ public class AudioService extends IAudioService.Stub
                     Settings.Secure.VOICE_INTERACTION_SERVICE), false, this);
             mContentResolver.registerContentObserver(Settings.System.getUriFor(
                     Settings.System.MULTI_AUDIO_FOCUS_ENABLED), false, this, UserHandle.USER_ALL);
+            mContentResolver.registerContentObserver(Settings.System.getUriFor(
+                    Settings.System.SHOW_APP_VOLUME), true, this, UserHandle.USER_ALL);
         }
 
         @Override
