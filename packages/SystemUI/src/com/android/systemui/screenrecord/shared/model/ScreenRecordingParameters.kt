@@ -32,6 +32,7 @@ constructor(
     val notificationId: Int = 0,
     val lowQuality: Boolean = false,
     val longerDuration: Boolean = false,
+    val hevc: Boolean = false,
 ) : Parcelable {
 
     constructor(
@@ -51,6 +52,7 @@ constructor(
         parcel.readInt(),
         parcel.readBoolean(),
         parcel.readBoolean(),
+        parcel.readBoolean(),
     )
 
     override fun describeContents(): Int = 0
@@ -65,6 +67,7 @@ constructor(
             writeInt(notificationId)
             writeBoolean(lowQuality)
             writeBoolean(longerDuration)
+            writeBoolean(hevc)
         }
 
     companion object CREATOR : Parcelable.Creator<ScreenRecordingParameters> {

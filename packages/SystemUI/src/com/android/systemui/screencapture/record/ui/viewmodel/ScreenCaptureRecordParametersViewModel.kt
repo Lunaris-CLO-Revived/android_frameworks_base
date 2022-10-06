@@ -85,6 +85,12 @@ constructor(
             interactor.longerDuration = value
         }
 
+    var hevc: Boolean
+        get() = interactor.hevc
+        set(value) {
+            interactor.hevc = value
+        }
+
     var shouldRecordDevice: Boolean
         get() =
             with(interactor) {
@@ -162,6 +168,10 @@ constructor(
 
     fun setLongerDuration(longerDuration: Boolean) {
         interactor.longerDuration = longerDuration
+    }
+
+    fun setHevc(hevc: Boolean) {
+        interactor.hevc = hevc
     }
 
     @AssistedFactory
