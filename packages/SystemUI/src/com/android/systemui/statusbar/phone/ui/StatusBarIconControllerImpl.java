@@ -101,6 +101,7 @@ public class StatusBarIconControllerImpl implements Tunable,
         mStatusBarPipelineFlags = statusBarPipelineFlags;
 
         commandQueue.addCallback(mCommandQueueCallbacks);
+        configurationController.addCallback(this);
         tunerService.addTunable(this, ICON_HIDE_LIST);
         demoModeController.addCallback(this);
         dumpManager.registerDumpable(getClass().getSimpleName(), this);
@@ -523,6 +524,15 @@ public class StatusBarIconControllerImpl implements Tunable,
         List<String> s = new ArrayList<>();
         s.add(DemoMode.COMMAND_STATUS);
         return s;
+    }
+
+    @Override
+    public void onThemeChanged() {
+        for (int i = mIconGroups.size() - 1; i >= 0; --i) {
+            IconManager group = mIconGroups.get(i);
+            removeIconGroup(group);
+            addIconGroup(group);
+        }
     }
 
     private String createExternalSlotName(String slot) {
