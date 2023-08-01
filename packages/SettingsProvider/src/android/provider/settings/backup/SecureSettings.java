@@ -357,6 +357,9 @@ public class SecureSettings {
         Settings.Secure.DISPLAY_COLOR_BALANCE_BLUE,
         Settings.Secure.DISPLAY_COLOR_TEMPERATURE,
         Settings.Secure.DISPLAY_COLOR_SATURATION,
-        Settings.Secure.HIDE_DEVELOPER_STATUS
+        Settings.Secure.HIDE_DEVELOPER_STATUS,
+        Settings.Secure.DOZE_DOUBLE_TAP_GESTURE_VIBRATE,
+        Settings.Secure.DOZE_TAP_GESTURE_VIBRATE,
+        Settings.Secure.DOZE_PICK_UP_GESTURE_VIBRATE,
     };
 }
