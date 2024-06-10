@@ -2984,7 +2984,20 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 if (displayId < 0) {
                     WallpaperData lockWallpaper = mLockWallpaperMap.get(userId);
 
+                    // remove gone UIDs from the map
+                    boolean arrayChanged = false;
                     if (!temporary) {
+                        final int uidCount = wallpaper.mUidToDimAmount.size();
+                        int[] uids = new int[uidCount];
+                        for (int i = 0; i < uidCount; i++) {
+                            uids[i] = wallpaper.mUidToDimAmount.keyAt(i);
+                        }
+                        for (int u : uids) {
+                            final String cname = mPackageManagerInternal.getNameForUid(u);
+                            if (cname != null && !cname.isEmpty()) continue;
+                            wallpaper.mUidToDimAmount.remove(u);
+                            arrayChanged = true;
+                        }
                         if (dimAmount == 0.0f) {
                             wallpaper.mUidToDimAmount.remove(uid);
                         } else {
@@ -3018,7 +3031,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                             dimApplied = true;
                         }
                     }
-                    if (permanentDimChanged && dimApplied) {
+                    if ((permanentDimChanged && dimApplied) || arrayChanged) {
                         // Save the settings if any active wallpaper is updated for a non-temporary
                         // dim amount update.
                         saveSettingsLocked(wallpaper.userId);
