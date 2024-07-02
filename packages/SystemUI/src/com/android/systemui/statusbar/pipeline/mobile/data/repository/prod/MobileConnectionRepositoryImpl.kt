@@ -139,6 +139,7 @@ import kotlinx.coroutines.flow.callbackFlow
 // QTI_BEGIN: 2023-04-01: Data: SystemUI: Readapt network type icon customization
 import kotlinx.coroutines.flow.distinctUntilChanged
 // QTI_END: 2023-04-01: Data: SystemUI: Readapt network type icon customization
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -590,7 +591,7 @@ class MobileConnectionRepositoryImpl(
      * See b/322432056 for context.
      */
     @SuppressLint("RegisterReceiverViaContext")
-    override val networkName: StateFlow<NetworkNameModel> = run {
+    private val networkNameOrDefault: StateFlow<NetworkNameModel> = run {
         var subscriptionManager: SubscriptionManager? =
             context.getSystemService(SubscriptionManager::class.java)
         val initial = subscriptionManager?.getActiveSubscriptionInfo(subId)?.let {
@@ -628,6 +629,21 @@ class MobileConnectionRepositoryImpl(
             .stateIn(scope, SharingStarted.Eagerly, initial)
     }
 
+
+    /**
+     * Filtered version of networkNameOrDefault that, when in service, uses the carrier name
+     * rather than default network name ("No service").
+     */
+    override val networkName: StateFlow<NetworkNameModel> =
+        combine(isInService, carrierName, networkNameOrDefault) {
+            isInServiceVal, carrierNameVal, networkNameOrDefaultVal ->
+            if (isInServiceVal && (networkNameOrDefaultVal === defaultNetworkName)) {
+                carrierNameVal
+            } else {
+                networkNameOrDefaultVal
+            }
+        }
+        .stateIn(scope, SharingStarted.Eagerly, defaultNetworkName)
 
     override val dataEnabled = run {
         val initial = telephonyManager.isDataConnectionAllowed
