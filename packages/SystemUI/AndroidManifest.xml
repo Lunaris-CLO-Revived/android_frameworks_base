@@ -651,7 +651,9 @@
                   android:icon="@drawable/tuner"
                   android:theme="@style/Theme.SubSettingsBase"
                   android:label="@string/system_ui_tuner"
-                  android:exported="false">
+                  android:process=":tuner"
+                  android:enableOnBackInvokedCallback="true"
+                  android:exported="true">
         </activity>
 
         <activity-alias android:name=".DemoMode"
