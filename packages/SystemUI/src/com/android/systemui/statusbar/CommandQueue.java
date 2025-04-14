@@ -196,6 +196,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_ON_DISPLAY_INFO_CHANGED = 90 << MSG_SHIFT;
     private static final int MSG_ON_CONFIGURATION_CHANGED = 91 << MSG_SHIFT;
     private static final int MSG_TOGGLE_CAMERA_FLASH = 92 << MSG_SHIFT;
+    private static final int MSG_RESTART_SYSTEMUI = 93 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -629,6 +630,8 @@ public class CommandQueue extends IStatusBar.Stub implements
          * @see IStatusBar#toggleCameraFlash
          */
         default void toggleCameraFlash() {}
+
+        default void restartSystemUI() {}
     }
 
     @VisibleForTesting
@@ -1628,6 +1631,14 @@ public class CommandQueue extends IStatusBar.Stub implements
         }
     }
 
+    @Override
+    public void restartSystemUI() {
+        synchronized (mLock) {
+            mHandler.removeMessages(MSG_RESTART_SYSTEMUI);
+            mHandler.obtainMessage(MSG_RESTART_SYSTEMUI).sendToTarget();
+        }
+    }
+
     private final class H extends Handler {
         private H(Looper l) {
             super(l);
@@ -2177,6 +2188,7 @@ public class CommandQueue extends IStatusBar.Stub implements
                     }
                     break;
                 }
+<<<<<<< HEAD
                 case MSG_START_MOTION_CUES:
                     args = (SomeArgs) msg.obj;
                     ComponentName motionCuesComponentName = (ComponentName) args.arg1;
@@ -2205,6 +2217,11 @@ public class CommandQueue extends IStatusBar.Stub implements
                 case MSG_TOGGLE_CAMERA_FLASH:
                     for (Callbacks callback : mCallbacks) {
                         callback.toggleCameraFlash();
+                    }
+                    break;
+                case MSG_RESTART_SYSTEMUI:
+                    for (int i = 0; i < mCallbacks.size(); i++) {
+                        mCallbacks.get(i).restartSystemUI();
                     }
                     break;
             }
