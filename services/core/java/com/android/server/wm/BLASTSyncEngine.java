@@ -415,6 +415,10 @@ class BLASTSyncEngine {
                 if (wc.isSyncFinished(this)) {
                     continue;
                 }
+                ActivityRecord r = wc.asActivityRecord();
+                if (r != null) {
+                    r.checkSyncTimeout(this);
+                }
                 allFinished = false;
                 Slog.i(TAG, "Unfinished container: " + wc);
                 wc.forAllActivities(a -> {
