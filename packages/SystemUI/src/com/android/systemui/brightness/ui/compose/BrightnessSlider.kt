@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -387,6 +388,7 @@ fun BrightnessSlider(
             Spacer(modifier = Modifier.width(10.dp))
             drawAutoBrightnessButton(
                 autoMode = autoMode,
+                hapticsEnabled = hapticsEnabled,
                 onIconClick = onIconClick,
             )
         }
@@ -442,9 +444,11 @@ private fun readEnableHaptics(cr: ContentResolver): Boolean =
 @Composable
 private fun drawAutoBrightnessButton(
     autoMode: Boolean,
+    hapticsEnabled: Boolean,
     onIconClick: suspend () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val view = LocalView.current
     val backgroundColor by animateColorAsState(
         targetValue = if (autoMode) {
             MaterialTheme.colorScheme.primary
@@ -466,7 +470,15 @@ private fun drawAutoBrightnessButton(
     }
 
     FilledIconButton(
-        onClick = { coroutineScope.launch { onIconClick() } },
+        onClick = {
+            if (hapticsEnabled) {
+                view.performHapticFeedback(
+                    if (autoMode) HapticFeedbackConstants.TOGGLE_OFF
+                    else HapticFeedbackConstants.TOGGLE_ON
+                )
+            }
+            coroutineScope.launch { onIconClick() }
+        },
         colors = IconButtonDefaults.filledIconButtonColors(
             containerColor = backgroundColor,
             contentColor = iconTint,
