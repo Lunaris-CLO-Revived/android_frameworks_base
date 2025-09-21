@@ -87,6 +87,12 @@ interface BatteryRepository {
      */
     val showBatteryPercentMode: StateFlow<Int>
 
+    /**
+     * [Settings.System.TINT_STATUSBAR_ICONS_WITH_ACCENT]. A user setting to indicate whether
+     * status bar icons should be tinted with the system accent color
+     */
+    val tintStatusBarIconsWithAccent: StateFlow<Boolean>
+
     companion object {
         const val ICON_STYLE_DEFAULT = 0
         const val ICON_STYLE_CIRCLE = 1
@@ -394,6 +400,50 @@ constructor(
             )
             .stateIn(scope, SharingStarted.Lazily, true)
     }
+
+    override val tintStatusBarIconsWithAccent =
+        callbackFlow {
+                val resolver = context.contentResolver
+                val uri =
+                    Settings.System.getUriFor(
+                        Settings.System.TINT_STATUSBAR_ICONS_WITH_ACCENT
+                    )
+
+                fun readSetting(): Boolean {
+                    return Settings.System.getIntForUser(
+                        resolver,
+                        Settings.System.TINT_STATUSBAR_ICONS_WITH_ACCENT,
+                        0,
+                        UserHandle.USER_CURRENT,
+                    ) == 1
+                }
+
+                val observer =
+                    object : ContentObserver(Handler(Looper.getMainLooper())) {
+                        override fun onChange(selfChange: Boolean) {
+                            trySend(readSetting())
+                        }
+                    }
+
+                resolver.registerContentObserver(
+                    uri,
+                    /* notifyForDescendants = */ false,
+                    observer,
+                    UserHandle.USER_ALL,
+                )
+
+                // Emit current value immediately
+                trySend(readSetting())
+
+                awaitClose { resolver.unregisterContentObserver(observer) }
+            }
+            .distinctUntilChanged()
+            .flowOn(bgDispatcher)
+            .stateIn(
+                scope = scope,
+                started = SharingStarted.Lazily,
+                initialValue = false,
+            )
 
     /** Get and re-fetch the estimate every 2 minutes while active */
     private val estimate: Flow<String?> = flow {
