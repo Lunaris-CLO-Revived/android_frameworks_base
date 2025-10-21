@@ -115,6 +115,7 @@ val Kosmos.splitShadeBlueprint by
             keyguardSliceViewSection = mock(),
             smartspaceSection = keyguardSmartspaceSection,
             mediaSection = mock(),
+            keyguardSliceViewSection = mock(),
             accessibilityActionsSection = mock(),
             batteryChargingPopupMenuSection = mock(),
         )
