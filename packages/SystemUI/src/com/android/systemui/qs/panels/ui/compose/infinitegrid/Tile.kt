@@ -30,18 +30,22 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +78,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.trace
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.Expandable
@@ -184,7 +189,10 @@ fun ContentScope.Tile(
 
         val shapeMode = rememberTileShapeMode()
         // TODO(b/361789146): Draw the shapes instead of clipping
-        val tileShape by TileDefaults.animateTileShapeAsState(uiState, shapeMode)
+        val wantCircle = shapeMode == 4 && iconOnly
+        val tileShape =
+            if (wantCircle) CircleShape
+            else TileDefaults.animateTileShapeAsState(uiState, shapeMode).value
         val animatedColor by animateColorAsState(colors.background, label = "QSTileBackgroundColor")
         val isDualTarget = uiState.handlesToggleClick
         val interactionSource = remember { MutableInteractionSource() }
@@ -221,6 +229,10 @@ fun ContentScope.Tile(
         val expandable =
             if (dynamicTargetResolutionEnabled()) tile.expandable
             else remember { Expandable(mutableSetOf()) }
+        val outerShape = if (wantCircle) RoundedCornerShape(0.dp) else tileShape
+        val outerColor: () -> Color =
+            if (wantCircle) { { Color.Transparent } } else { { animatedColor } }
+        val focusBorderColor = MaterialTheme.colorScheme.secondary
         Tooltip(
             text = uiState.label,
             modifier = modifier,
@@ -228,19 +240,22 @@ fun ContentScope.Tile(
         ) { modifier ->
             TileExpandable(
                 expandable = expandable,
-                color = { animatedColor },
-                shape = tileShape,
+                color = outerColor,
+                shape = outerShape,
                 squishiness = squishiness,
                 hapticsViewModel = hapticsViewModel,
                 modifier =
                     modifier
                         .then(surfaceRevealModifier)
-                        .borderOnFocus(
-                            color = MaterialTheme.colorScheme.secondary,
-                            tileShape.topEnd,
-                        )
+                        .thenIf(!wantCircle) {
+                            Modifier.borderOnFocus(
+                                color = focusBorderColor,
+                                outerShape.topEnd,
+                            )
+                        }
                         .sysuiResTag("tile_expandable")
                         .fillMaxWidth()
+                        .height(CommonTileDefaults.TileHeight)
                         .bounceable(
                             currentBounceableInfo.bounceable,
                             currentBounceableInfo.previousTile,
@@ -275,9 +290,8 @@ fun ContentScope.Tile(
                 // Bounce the tile's container if it is toggleable and is not a large
                 // dual target tile. These don't toggle on main click.
                 val bounceContainer = uiState.isToggleable && (iconOnly || !isDualTarget)
-                TileContainer(
-                    interactionSource = interactionSource.takeIf { bounceContainer },
-                    onClick = onClick@{
+                val click: () -> Unit =
+                    onClick@{
                             if (!isClickable) return@onClick
 
                             if (iconOnly && isDualTarget) {
@@ -286,11 +300,9 @@ fun ContentScope.Tile(
                                 val hasDetails =
                                     QsDetailedView.isEnabled &&
                                         detailsViewModel?.onTileClicked(tile.spec) == true
-                                if (hasDetails) return@onClick
-
-                                // For those tile's who doesn't have a detailed view, process with
-                                // their `onClick` behavior.
-                                tile.mainClick(expandable)
+                                if (!hasDetails) {
+                                    tile.mainClick(expandable)
+                                }
                             }
 
                             // Side effects of the click
@@ -309,7 +321,43 @@ fun ContentScope.Tile(
                                 // And show footer text feedback for icons
                                 requestToggleTextFeedback(tile.spec)
                             }
-                        },
+                        }
+                if (wantCircle) {
+                    val interaction = remember { MutableInteractionSource() }
+
+                    Box(Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .size(CommonTileDefaults.TileHeight)
+                                .align(Alignment.Center)
+                                .clip(CircleShape)
+                                .background(animatedColor)
+                                .indication(interaction, LocalIndication.current)
+                                .tileCombinedClickable(
+                                    onClick = click,
+                                    onLongClick = longClick,
+                                    accessibilityUiState = uiState.accessibilityUiState,
+                                    interactionSource = interactionSource.takeIf { bounceContainer },
+                                    iconOnly = true,
+                                    isDualTarget = isDualTarget,
+                                )
+                                .tileTestTag(iconOnly),
+                        ) {
+                            val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
+                            SmallTileContent(
+                                iconProvider = iconProvider,
+                                color = colors.icon,
+                                modifier =
+                                    Modifier.align(Alignment.Center).bounceScale {
+                                        currentBounceableInfo.bounceable.iconBounceScale
+                                    },
+                            )
+                        }
+                    }
+                } else {
+                    TileContainer(
+                        interactionSource = interactionSource.takeIf { bounceContainer },
+                        onClick = click,
                     onLongClick = longClick,
                     accessibilityUiState = uiState.accessibilityUiState,
                     iconOnly = iconOnly,
@@ -355,6 +403,7 @@ fun ContentScope.Tile(
                                 ),
                         )
                     }
+                }
                 }
             }
         }
@@ -425,7 +474,7 @@ fun SmallStaticTile(
 
     Box(
         modifier
-            .clip(TileDefaults.animateTileShapeAsState(uiState).value)
+            .clip(TileDefaults.animateTileShapeAsState(uiState, rememberTileShapeMode()).value)
             .background(colors.background)
             .size(TileHeight)
             .clickable(onClick = onClick)
@@ -676,7 +725,10 @@ private object TileDefaults {
     }
 
     @Composable
-    fun animateIconShapeAsState(uiState: TileUiState, shapeMode: Int): State<RoundedCornerShape> {
+    fun animateIconShapeAsState(
+        uiState: TileUiState,
+        shapeMode: Int = 0,
+    ): State<RoundedCornerShape> {
         return animateShapeAsState(
             targetValue = iconRadius(uiState),
             activeCornerRadius = ActiveIconCornerRadius,
@@ -687,7 +739,10 @@ private object TileDefaults {
     }
 
     @Composable
-    fun animateTileShapeAsState(uiState: TileUiState, shapeMode: Int): State<RoundedCornerShape> {
+    fun animateTileShapeAsState(
+        uiState: TileUiState,
+        shapeMode: Int = 0,
+    ): State<RoundedCornerShape> {
         return animateShapeAsState(
             targetValue = tileRadius(uiState),
             activeCornerRadius = ActiveTileCornerRadius,
@@ -707,9 +762,10 @@ private object TileDefaults {
     ): State<RoundedCornerShape> {
         val resolvedRadius =
             when (shapeMode) {
-                1 -> inactiveCornerRadius /* Circle */
+                1 -> inactiveCornerRadius /* Circle-ish */
                 2 -> activeCornerRadius /* Rounded Square */
                 3 -> 0.dp /* Square */
+                4 -> inactiveCornerRadius /* Circle */
                 else -> targetValue
             }
         val animatedCornerRadius by animateDpAsState(targetValue = resolvedRadius, label = label)

@@ -1015,6 +1015,7 @@ private fun LazyGridItemScope.TileGridCell(
             }
         },
         contentDescription = decorationClickLabel,
+        iconOnly = cell.isIcon
     ) {
         // Rapidly composing elements with the draggable modifier can cause visual jank. This
         // usually happens when resizing a tile multiple times. We can fix this by applying the
@@ -1085,6 +1086,7 @@ private fun LazyGridItemScope.TileGridCell(
                 .tileBackground(
                     cornerRadius = InactiveTileCornerRadius,
                     alpha = { containerAlpha },
+                    iconOnly = cell.isIcon,
                     color = { colors.background },
                 )
                 .keyboardShortcuts(cell.tile.tileSpec, selectionState) {
@@ -1183,7 +1185,12 @@ private fun AvailableTileGridCell(
                         MaterialTheme.colorScheme.secondary,
                         CornerSize(InactiveTileCornerRadius),
                     )
-                    .tileBackground(cornerRadius = InactiveTileCornerRadius) { colors.background }
+                    .tileBackground(
+                        cornerRadius = InactiveTileCornerRadius,
+                        iconOnly = true,
+                    ) {
+                        colors.background
+                    }
                     .clickable(
                         enabled = !cell.isCurrent,
                         onClick = onClick,
@@ -1363,9 +1370,10 @@ private fun MeasureScope.iconHorizontalCenter(
 @Composable
 private fun editTileShape(shapeMode: Int, defaultRadius: Dp): RoundedCornerShape {
     val radius = when (shapeMode) {
-        1 -> defaultRadius // circle-ish
-        2 -> ActiveTileCornerRadius // rounded square
-        3 -> 0.dp // square
+        1 -> defaultRadius // Circle-ish
+        2 -> ActiveTileCornerRadius // Rounded Square
+        3 -> 0.dp // Square
+        4 -> defaultRadius // Circle
         else -> defaultRadius
     }
     return RoundedCornerShape(radius)
@@ -1375,12 +1383,27 @@ private fun editTileShape(shapeMode: Int, defaultRadius: Dp): RoundedCornerShape
 private fun Modifier.tileBackground(
     cornerRadius: Dp,
     alpha: () -> Float = { 1f },
+    iconOnly: Boolean = false,
     color: () -> Color,
 ): Modifier {
     val shapeMode = rememberTileShapeMode()
-    // Clip tile contents from overflowing past the tile
-    return clip(editTileShape(shapeMode, cornerRadius)).drawBehind {
-        drawRect(color(), alpha = alpha())
+    return if (shapeMode == 4 && iconOnly) {
+        // Draw a centered circle that fits the tile's min dimension
+        drawBehind {
+            val diameter = minOf(size.width, size.height)
+            val radius = diameter / 2f
+            drawCircle(
+                color = color(),
+                radius = radius,
+                center = Offset(size.width / 2f, size.height / 2f),
+                alpha = alpha(),
+            )
+        }
+    } else {
+        // Clip tile contents from overflowing past the tile
+        clip(editTileShape(shapeMode, cornerRadius)).drawBehind {
+            drawRect(color(), alpha = alpha())
+        }
     }
 }
 
@@ -1409,6 +1432,7 @@ private fun Modifier.keyboardShortcuts(
                 else -> false
             }
         }
+    }
     }
 }
 
