@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.battery.ui.viewmodel
 
 import android.content.Context
+import android.icu.text.NumberFormat
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -58,6 +59,12 @@ sealed class BatteryViewModel(
     val isCharging: Boolean by interactor.isCharging.hydratedStateOf(initialValue = false)
 
     val showIcon: Boolean by interactor.isBatteryIconSettingEnabled.hydratedStateOf(initialValue = true)
+
+    val isBatteryPercentSettingEnabled: Boolean by
+        interactor.showPercentNextToIcon.hydratedStateOf(
+            traceName = "isBatteryPercentSettingEnabled",
+            initialValue = false,
+        )
 
     /** A [List<BatteryGlyph>] representation of the current [level] */
     private val levelGlyphs: Flow<List<BatteryGlyph>> =
@@ -186,6 +193,17 @@ sealed class BatteryViewModel(
             }
             .hydratedStateOf(traceName = "timeRemainingEstimate", initialValue = null)
 
+    val batteryPercent: String? by
+        interactor.level
+            .map { level ->
+                if (level == null) {
+                    null
+                } else {
+                    NumberFormat.getPercentInstance().format(level / 100f)
+                }
+            }
+            .hydratedStateOf(traceName = "batteryPercent", initialValue = null)
+
     /** Base factory class so implementations can take any kind of view model */
     interface Factory {
         fun create(): BatteryViewModel
@@ -197,7 +215,7 @@ sealed class BatteryViewModel(
     constructor(interactor: BatteryInteractor, @Application context: Context) :
         BatteryViewModel(
             interactor = interactor,
-            shouldShowPercent = interactor.isBatteryPercentSettingEnabled,
+            shouldShowPercent = interactor.showPercentInsideIcon,
             context = context,
         ) {
 
@@ -217,7 +235,7 @@ sealed class BatteryViewModel(
         BatteryViewModel(
             interactor = interactor,
             shouldShowPercent =
-                combine(interactor.isCharging, interactor.isBatteryPercentSettingEnabled) {
+                combine(interactor.isCharging, interactor.showPercentNextToIcon) {
                     charging,
                     settingEnabled ->
                     charging || settingEnabled

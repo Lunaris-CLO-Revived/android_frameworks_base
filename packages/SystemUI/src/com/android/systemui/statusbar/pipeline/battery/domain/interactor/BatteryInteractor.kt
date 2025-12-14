@@ -20,12 +20,16 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepository
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
-class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
+class BatteryInteractor @Inject constructor(
+    private val repo: BatteryRepository,
+) {
     /** The current level in the range of [0-100], or null if we don't know the level yet */
     val level =
         combine(repo.isStateUnknown, repo.level) { unknown, level ->
@@ -71,8 +75,18 @@ class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
     /** @see [BatteryRepository.isPowerSaveEnabled] */
     val powerSave = repo.isPowerSaveEnabled
 
-    /** @see [BatteryRepository.isShowBatteryPercentSettingEnabled] */
-    val isBatteryPercentSettingEnabled = repo.isShowBatteryPercentSettingEnabled
+    /** @see [BatteryRepository.showBatteryPercentMode] */
+    val showBatteryPercentMode: StateFlow<Int> = repo.showBatteryPercentMode
+
+    // Mode == 1
+    val showPercentInsideIcon: Flow<Boolean> =
+        repo.showBatteryPercentMode
+            .map { it == BatteryRepository.SHOW_PERCENT_INSIDE }
+
+    // Mode == 2
+    val showPercentNextToIcon: Flow<Boolean> =
+        repo.showBatteryPercentMode
+            .map { it == BatteryRepository.SHOW_PERCENT_NEXT_TO }
 
     /** @see [BatteryRepository.isShowBatteryIconSettingEnabled] */
     val isBatteryIconSettingEnabled = repo.isShowBatteryIconSettingEnabled
