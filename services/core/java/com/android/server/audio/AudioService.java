@@ -12288,6 +12288,8 @@ public class AudioService extends IAudioService.Stub
 
             mContentResolver.registerContentObserver(Settings.Secure.getUriFor(
                     Settings.Secure.VOICE_INTERACTION_SERVICE), false, this);
+            mContentResolver.registerContentObserver(Settings.System.getUriFor(
+                    Settings.System.MULTI_AUDIO_FOCUS_ENABLED), false, this, UserHandle.USER_ALL);
         }
 
         @Override
@@ -12317,6 +12319,13 @@ public class AudioService extends IAudioService.Stub
 
             synchronized (mAssistantUidLock) {
                 updateAssistantUIdLocked(/* forceUpdate= */ false);
+            }
+
+            if (mMediaFocusControl != null) {
+                final boolean multiFocus = isMultiFocus();
+                if (mMediaFocusControl.isMultiAudioFocusEnabled() != multiFocus) {
+                    mMediaFocusControl.updateMultiAudioFocus(multiFocus);
+                }
             }
         }
 
