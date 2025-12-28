@@ -29,6 +29,7 @@ import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepository
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.Charging
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.Defend
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.PowerSave
@@ -63,6 +64,12 @@ sealed class BatteryViewModel(
     val isBatteryPercentSettingEnabled: Boolean by
         interactor.showPercentNextToIcon.hydratedStateOf(
             traceName = "isBatteryPercentSettingEnabled",
+            initialValue = false,
+        )
+
+    val isBatteryPercentInsideIconSettingEnabled: Boolean by
+        interactor.showPercentInsideIcon.hydratedStateOf(
+            traceName = "isBatteryPercentInsideIconSettingEnabled",
             initialValue = false,
         )
 
@@ -180,6 +187,12 @@ sealed class BatteryViewModel(
                 }
             }
             .hydratedStateOf(initialValue = ContentDescription.Loaded(null))
+
+    val batteryIconStyle: Int by
+        interactor.batteryIconStyle.hydratedStateOf(
+            traceName = "batteryIconStyle",
+            initialValue = BatteryRepository.ICON_STYLE_DEFAULT,
+        )
 
     /** For use in the shade, where we might need to show an estimate */
     val batteryTimeRemainingEstimate: String? by
