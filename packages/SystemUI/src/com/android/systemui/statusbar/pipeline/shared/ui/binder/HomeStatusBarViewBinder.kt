@@ -37,6 +37,7 @@ import com.android.systemui.clock.ClockModernization
 import com.android.systemui.lunaris.batterybar.BatteryBarController
 import com.android.systemui.lunaris.logo.LogoImage
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.statusbar.phone.LyricControllerModern
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
@@ -121,6 +122,9 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
 
         val batteryBar: BatteryBarController? = view.findViewById(R.id.battery_bar)
         val leftLogo: LogoImage? = view.findViewById(R.id.statusbar_logo)
+        val lyricContainer = view.findViewById<View>(R.id.lyric_container)
+        val leftSideView = view.findViewById<View>(R.id.status_bar_start_side_except_heads_up)
+        val centeredAreaView = view.findViewById<View>(R.id.centered_area)
 
         // GONE because this shouldn't take space in the layout
         systemInfoView.hideInitially()
@@ -130,6 +134,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
         batteryBar?.hideInitially()
         leftLogo?.hideInitially()
         notificationIconsArea.hideInitially()
+        lyricContainer?.hideInitially()
 
         view.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
@@ -267,15 +272,6 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                     contentObserver.onChange(false, uri)
                 }
 
-                // Ensure cleanup when lifecycle ends
-                val job = coroutineContext[Job]
-                job?.invokeOnCompletion {
-                    runCatching {
-                        context.contentResolver.unregisterContentObserver(contentObserver)
-                        TaskStackChangeListeners.getInstance()
-                            .unregisterTaskStackListener(taskStackListener)
-                    }
-                }
                 listener?.let { listener ->
                     launch {
                         viewModel.isTransitioningFromLockscreenToOccluded.collect {
@@ -419,11 +415,40 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                     }
                 }
 
+                // Initialize lyric controller if available
+                var lyricController: LyricControllerModern? = null
+                if (lyricContainer != null) {
+                    lyricController = LyricControllerModern(
+                        context = view.context,
+                        lyricContainer = lyricContainer,
+                        leftSideView = leftSideView,
+                        centeredAreaView = centeredAreaView
+                    ).also { controller ->
+                        controller.attach()
+                    }
+                }
+
+                // Ensure cleanup when lifecycle ends
+                val job = coroutineContext[Job]
+                job?.invokeOnCompletion {
+                    runCatching<Unit> {
+                        context.contentResolver.unregisterContentObserver(contentObserver)
+                        TaskStackChangeListeners.getInstance()
+                            .unregisterTaskStackListener(taskStackListener)
+                        lyricController?.detach()
+                    }
+                }
+
                 launch {
                     viewModel.isNotificationIconContainerVisible.collect {
                         notificationIconsArea.adjustVisibility(it)
                         batteryBar?.adjustVisibility(it)
                         leftLogo?.adjustVisibility(it)
+                        lyricController?.updateVisibility(
+                            isNotificationIconsVisible = it.visibility == View.VISIBLE,
+                            hideForHun = false,
+                            hasOngoingActivity = false,
+                        )
                     }
                 }
 
@@ -448,6 +473,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                                 else -> {
                                     // Nothing to do here
                                 }
+                            }
                             }
                         } else {
                             systemInfoView.adjustVisibility(baseVis)
