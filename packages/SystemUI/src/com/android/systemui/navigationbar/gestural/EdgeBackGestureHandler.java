@@ -978,14 +978,18 @@ public class EdgeBackGestureHandler implements TunerService.Tunable {
     }
 
     private void updateBackArrowVisibility() {
-        if (mIsEnabled && mEdgeBackPlugin != null) {
-            mEdgeBackPlugin.setBackArrowVisibility(mIsBackGestureArrowEnabled);
+        if (mIsEnabled) {
+            for (DisplayBackGestureHandler handler : mDisplayBackGestureHandlers.values()) {
+                handler.setBackArrowVisibility(mIsBackGestureArrowEnabled);
+            }
         }
     }
 
     private void updateEdgeHaptic() {
-        if (mIsEnabled && mEdgeBackPlugin != null) {
-            mEdgeBackPlugin.setEdgeHapticEnabled(mIsEdgeHapticEnabled);
+        if (mIsEnabled) {
+            for (DisplayBackGestureHandler handler : mDisplayBackGestureHandlers.values()) {
+                handler.setEdgeHapticEnabled(mIsEdgeHapticEnabled);
+            }
         }
     }
 

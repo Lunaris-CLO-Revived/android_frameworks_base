@@ -50,6 +50,9 @@ interface DisplayBackGestureHandler {
 
     fun setLongSwipeEnabled(enabled: Boolean)
 
+    fun setBackArrowVisibility(enabled: Boolean)
+
+    fun setEdgeHapticEnabled(enabled: Boolean)
     fun setBatchingEnabled(enabled: Boolean)
 
     fun pilferPointers()
@@ -138,6 +141,12 @@ constructor(
 
     override fun setLongSwipeEnabled(enabled: Boolean) =
         edgeBackPlugin.setLongSwipeEnabled(enabled)
+
+    override fun setBackArrowVisibility(enabled: Boolean) =
+        edgeBackPlugin.setBackArrowVisibility(enabled)
+
+    override fun setEdgeHapticEnabled(enabled: Boolean) =
+        edgeBackPlugin.setEdgeHapticEnabled(enabled)
 
     override fun setBatchingEnabled(enabled: Boolean) =
         inputEventReceiver.setBatchingEnabled(enabled)
