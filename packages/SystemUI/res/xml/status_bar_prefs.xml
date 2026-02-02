@@ -183,7 +183,7 @@
     <com.android.systemui.tuner.BatteryPreference
         android:key="battery"
         android:title="@string/battery"
-        android:icon="@*android:drawable/ic_battery"
+        android:icon="@drawable/ic_statusbar_battery"
         android:summary="%s"
         android:entries="@array/battery_options_custom" />
 
