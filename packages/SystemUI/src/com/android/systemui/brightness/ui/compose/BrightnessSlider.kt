@@ -155,7 +155,7 @@ fun BrightnessSlider(
 
     val shapeMode = rememberSliderShapeMode()
     val trackCornerDp: Dp = when (shapeMode) {
-        1 -> 24.dp  /* Circle */
+        1 -> 28.dp  /* Circle */
         2 -> 12.dp  /* Rounded Square */
         3 -> 0.dp /* Square */
         else -> SliderTrackRoundedCorner
@@ -310,12 +310,7 @@ fun BrightnessSlider(
                     },
             interactionSource = interactionSource,
             thumb = {
-                SliderDefaults.Thumb(
-                    interactionSource = interactionSource,
-                    enabled = enabled,
-                    thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
-                    colors = colors,
-                )
+                Box(modifier = Modifier.size(0.dp))
             },
             track = { sliderState ->
                 var showIconActive by remember { mutableStateOf(true) }
@@ -345,8 +340,7 @@ fun BrightnessSlider(
                     }
                 }
 
-                SliderDefaults.Track(
-                    sliderState = sliderState,
+                Box(
                     modifier =
                         Modifier.motionTestValues {
                                 iconActiveAlphaAnimatable.value exportAs
@@ -355,19 +349,33 @@ fun BrightnessSlider(
                                     BrightnessSliderMotionTestKeys.InactiveIconAlpha
                             }
                             .height(dimensions.trackHeight)
+                            .fillMaxWidth()
                             .drawWithContent {
-                                drawContent()
+                                val trackHeight = size.height
+                                val trackWidth = size.width
+                                val activeTrackEnd = trackWidth * sliderState.coercedValueAsFraction
+                                
+                                val cornerRadius = CornerRadius(trackCornerDp.toPx())
+                                
+                                drawRoundRect(
+                                    color = colors.inactiveTrackColor,
+                                    topLeft = Offset(0f, 0f),
+                                    size = Size(trackWidth, trackHeight),
+                                    cornerRadius = cornerRadius
+                                )
+                                
+                                if (activeTrackEnd > 0f) {
+                                    drawRoundRect(
+                                        color = colors.activeTrackColor,
+                                        topLeft = Offset(0f, 0f),
+                                        size = Size(activeTrackEnd, trackHeight),
+                                        cornerRadius = cornerRadius
+                                    )
+                                }
 
-                                val yOffset = size.height / 2 - iconSize.toSize().height / 2
-                                val activeTrackStart = 0f
-                                val activeTrackEnd =
-                                    size.width * sliderState.coercedValueAsFraction -
-                                        ThumbTrackGapSize.toPx()
-                                val inactiveTrackStart = activeTrackEnd + ThumbTrackGapSize.toPx() * 2
-                                val inactiveTrackEnd = size.width
-
-                                val activeTrackWidth = activeTrackEnd - activeTrackStart
-                                val inactiveTrackWidth = inactiveTrackEnd - inactiveTrackStart
+                                val yOffset = trackHeight / 2 - iconSize.toSize().height / 2
+                                val activeTrackWidth = activeTrackEnd
+                                val inactiveTrackWidth = trackWidth - activeTrackEnd
 
                                 if (
                                     iconSize.toSize().width <
@@ -375,7 +383,7 @@ fun BrightnessSlider(
                                 ) {
                                     showIconActive = false
                                     trackIcon(
-                                        Offset(inactiveTrackEnd, yOffset),
+                                        Offset(trackWidth, yOffset),
                                         inactiveIconColor,
                                         iconInactiveAlphaAnimatable.value,
                                     )
@@ -389,12 +397,7 @@ fun BrightnessSlider(
                                         iconActiveAlphaAnimatable.value,
                                     )
                                 }
-                            },
-                    trackCornerSize = trackCornerDp,
-                    trackInsideCornerSize = 2.dp,
-                    drawStopIndicator = null,
-                    thumbTrackGapSize = ThumbTrackGapSize,
-                    colors = colors,
+                            }
                 )
             },
         )
@@ -404,6 +407,7 @@ fun BrightnessSlider(
             drawAutoBrightnessButton(
                 autoMode = autoMode,
                 hapticsEnabled = hapticsEnabled,
+                dimensions = dimensions,
                 onIconClick = onIconClick,
             )
         }
@@ -500,6 +504,7 @@ private fun readEnableHaptics(cr: ContentResolver): Boolean =
 private fun drawAutoBrightnessButton(
     autoMode: Boolean,
     hapticsEnabled: Boolean,
+    dimensions: BrightnessSliderDimensions,
     onIconClick: suspend () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -548,6 +553,7 @@ private fun drawAutoBrightnessButton(
             }
             coroutineScope.launch { onIconClick() }
         },
+        modifier = Modifier.size(dimensions.trackHeight),
         shape = autoIconShape,
         colors = IconButtonDefaults.filledIconButtonColors(
             containerColor = backgroundColor,
@@ -557,7 +563,8 @@ private fun drawAutoBrightnessButton(
         Icon(
             painter = painterResource(painterRes),
             contentDescription = stringResource(R.string.accessibility_adaptive_brightness),
-            modifier = Modifier.size(IconButtonDefaults.smallIconSize),
+            tint = iconTint,
+            modifier = Modifier.size(dimensions.iconSize.width, dimensions.iconSize.height),
         )
     }
 }
@@ -595,7 +602,7 @@ fun BrightnessSliderContainer(
 
     val shapeMode = rememberSliderShapeMode()
     val trackCornerDp: Dp = when (shapeMode) {
-        1 -> 24.dp  /* Circle */
+        1 -> 28.dp  /* Circle */
         2 -> 12.dp  /* Rounded Square */
         3 -> 0.dp /* Square */
         else -> SliderTrackRoundedCorner
@@ -717,8 +724,8 @@ data class BrightnessSliderDimensions(
 
 private object InternalDimensions {
     val SliderTrackRoundedCorner = 12.dp
-    val IconPadding = 6.dp
-    val ThumbTrackGapSize = 6.dp
+    val IconPadding = 10.dp
+    val ThumbTrackGapSize = 0.dp
 }
 
 private object AnimationSpecs {
