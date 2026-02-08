@@ -17,6 +17,8 @@
 package com.android.systemui.volume.dagger;
 
 import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.provider.Settings;
 
 import com.android.systemui.CoreStartable;
 import com.android.systemui.axion.volume.AxionVolumeDialogPlugin;
@@ -59,6 +61,8 @@ import dagger.multibindings.IntoSet;
 )
 public interface VolumeModule {
 
+
+
     /**
      * Binds [VolumePanelDialogReceiver]
      */
@@ -94,12 +98,18 @@ public interface VolumeModule {
     @Provides
     static VolumeDialog provideVolumeDialog(
             Lazy<AxionVolumeDialogPlugin> axionVolumeDialogPlugin,
-            Lazy<VolumeDialogPlugin> volumeDialogProvider) {
-        final boolean useAxionVolumeDialog = true;
-        if (useAxionVolumeDialog) {
-            return axionVolumeDialogPlugin.get();
-        } else {
-            return volumeDialogProvider.get();
+            Lazy<VolumeDialogPlugin> volumeDialogProvider,
+            Context context) {
+        final int volumeDialogType = Settings.System.getInt(
+                context.getContentResolver(),
+                "volume_dialog_type",
+                1);
+        switch (volumeDialogType) {
+            case 0:
+                return axionVolumeDialogPlugin.get();
+            case 1:
+            default:
+                return volumeDialogProvider.get();
         }
     }
 }
