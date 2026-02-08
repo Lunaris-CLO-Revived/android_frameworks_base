@@ -164,6 +164,8 @@ interface MobileIconInteractor {
 
     val shouldShowFourgIcon: StateFlow<Boolean>
 
+    val disableStackedMobileIcons: Flow<Boolean>
+
     val networkTypeIconCustomization: Flow<MobileIconCustomizationMode>
 
     val imsInfo: Flow<MobileIconCustomizationMode>
@@ -254,6 +256,9 @@ class MobileIconInteractorImpl(
     private val SHOW_FOURG_ICON: String =
         "system:" + Settings.System.SHOW_FOURG_ICON
 
+    private final val DISABLE_STACKED_MOBILE_ICONS: String =
+        "system:" + Settings.System.DISABLE_STACKED_MOBILE_ICONS
+
     override val shouldShowFourgIcon: StateFlow<Boolean> =
         conflatedCallbackFlow {
                 val callback =
@@ -274,6 +279,30 @@ class MobileIconInteractorImpl(
                 started = SharingStarted.WhileSubscribed(),
                 false,
             )
+
+    private val _disableStackedMobileIcons: StateFlow<Boolean> =
+        conflatedCallbackFlow {
+                val callback =
+                    object : TunerService.Tunable {
+                        override fun onTuningChanged(key: String, newValue: String?) {
+                            when (key) {
+                                DISABLE_STACKED_MOBILE_ICONS ->
+                                    trySend(TunerService.parseIntegerSwitch(newValue, false))
+                            }
+                        }
+                    }
+                Dependency.get(TunerService::class.java).addTunable(callback, DISABLE_STACKED_MOBILE_ICONS)
+
+                awaitClose { Dependency.get(TunerService::class.java).removeTunable(callback) }
+            }
+            .stateIn(
+                scope,
+                started = SharingStarted.WhileSubscribed(),
+                false,
+            )
+
+    override val disableStackedMobileIcons: Flow<Boolean> = _disableStackedMobileIcons
+
     // True if there exists _any_ icon override for this carrierId. Note that overrides can include
     // any or none of the icon groups defined in MobileMappings, so we still need to check on a
     // per-network-type basis whether or not the given icon group is overridden

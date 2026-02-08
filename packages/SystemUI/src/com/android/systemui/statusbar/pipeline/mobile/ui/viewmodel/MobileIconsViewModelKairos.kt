@@ -188,6 +188,7 @@ constructor(
             override val volteId: State<Int> = latest(0) { volteId }
             override val showSignalStrengthIcon: State<Boolean> = latest(true) { showSignalStrengthIcon }
             override val shouldShowFourgIcon: State<Boolean> = latest(false) { shouldShowFourgIcon }
+            override val disableStackedMobileIcons: State<Boolean> = latest(false) { disableStackedMobileIcons }
         }
 
     private fun trackedCommonViewModel(subId: Int) =
