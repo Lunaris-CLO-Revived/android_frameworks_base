@@ -515,6 +515,11 @@ private fun CutoutAwareShadeHeader(
     endContent: @Composable () -> Unit,
 ) {
     val cutoutProvider = LocalDisplayCutout.current
+
+    val cutoutData = remember(cutoutProvider) {
+        val c = cutoutProvider()
+        CutoutData(c.width, c.height, c.top, c.location)
+    }
     Layout(
         modifier = modifier.sysuiResTag(ShadeHeader.TestTags.Root),
         contents = listOf(startContent, endContent),
@@ -523,10 +528,10 @@ private fun CutoutAwareShadeHeader(
         val measurableEndContent = measurables[1].byLayoutId<ShadeHeader.LayoutId>()
         val cutout = cutoutProvider()
 
-        val cutoutWidth = cutout.width
-        val cutoutHeight = cutout.height
-        val cutoutTop = cutout.top
-        val cutoutLocation = cutout.location
+        val cutoutWidth = cutoutData.width
+        val cutoutHeight = cutoutData.height
+        val cutoutTop = cutoutData.top
+        val cutoutLocation = cutoutData.location
 
         check(constraints.hasBoundedWidth)
 
@@ -592,6 +597,7 @@ private fun ContentScope.Clock(
     textColor: Color? = null,
 ) {
     val layoutDirection = LocalLayoutDirection.current
+    val origin = remember(layoutDirection) { TransformOrigin(if (layoutDirection == LayoutDirection.Ltr) 0f else 1f, 0.5f) }
 
     ElementWithValues(
         key = ShadeHeader.Elements.Clock,
@@ -647,14 +653,7 @@ private fun ContentScope.Clock(
                         .graphicsLayer {
                             scaleX = animatedScale
                             scaleY = animatedScale
-                            transformOrigin =
-                                TransformOrigin(
-                                    when (layoutDirection) {
-                                        LayoutDirection.Ltr -> 0f
-                                        LayoutDirection.Rtl -> 1f
-                                    },
-                                    0.5f,
-                                )
+                            transformOrigin = origin
                         }
                         .thenIf(onClick != null) { Modifier.clickable { onClick?.invoke() } },
             )
@@ -740,6 +739,9 @@ private fun CarrierTextNoSubscriptionId(viewModel: ShadeHeaderViewModel) {
     )
 }
 
+private data class CutoutData(val width: Int, val height: Int, val top: Int, val location: CutoutLocation)
+
+@OptIn(ExperimentalKairosApi::class)
 @Composable
 private fun ShadeCarrierGroup(viewModel: ShadeHeaderViewModel, modifier: Modifier = Modifier) {
     if (StatusBarMobileIconKairos.isEnabled) {
