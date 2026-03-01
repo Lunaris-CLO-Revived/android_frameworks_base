@@ -265,7 +265,7 @@ public final class MediaSession {
         mContext = context;
         int bitmapSize = context.getResources().getDimensionPixelSize(
                 com.android.internal.R.dimen.config_mediaMetadataBitmapMaxSize);
-        mMaxBitmapSize = Math.min(bitmapSize, 500);
+        mMaxBitmapSize = Math.min(bitmapSize, 460);
         mCbStub = new CallbackStub(this);
         MediaSessionManager manager =
                 (MediaSessionManager) context.getSystemService(Context.MEDIA_SESSION_SERVICE);
