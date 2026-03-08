@@ -63,6 +63,8 @@ import com.android.systemui.statusbar.chips.uievents.StatusBarChipsUiEventLogger
 import com.android.systemui.statusbar.domain.interactor.ScrollToTopInteractor
 import com.android.systemui.statusbar.events.domain.interactor.SystemStatusEventAnimationInteractor
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.Idle
+import com.android.systemui.statusbar.featurepods.popups.ui.model.PopupChipModel
+import com.android.systemui.statusbar.featurepods.popups.ui.viewmodel.StatusBarPopupChipsViewModel as DynamicIslandPopupChipsViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarBoundsViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarContentInsetsViewModel
@@ -194,6 +196,9 @@ interface HomeStatusBarViewModel : Activatable {
     /** The popup chips that should be shown on the right-hand side of the status bar. */
     val popupChips: List<QuickActionChipModel>
 
+    /** Dynamic Island / Music ticker popup chips shown in the centered status bar area. */
+    val dynamicIslandChips: List<PopupChipModel>
+
     /**
      * True if the status bar should be visible.
      *
@@ -299,6 +304,7 @@ constructor(
     shareToAppChipViewModel: ShareToAppChipViewModel,
     @DisplayAware private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
     statusBarPopupChipsViewModelFactory: StatusBarPopupChipsViewModel.Factory,
+    dynamicIslandPopupChipsViewModelFactory: DynamicIslandPopupChipsViewModel.Factory,
     @DisplayAware animations: SystemStatusEventAnimationInteractor,
     @DisplayAware statusBarContentInsetsViewModel: StatusBarContentInsetsViewModel,
     @DisplayAware bgDisplayScope: CoroutineScope,
@@ -314,6 +320,10 @@ constructor(
 
     private val statusBarPopupChips by lazy {
         statusBarPopupChipsViewModelFactory.create(thisDisplayId)
+    }
+
+    private val dynamicIslandPopupChips by lazy {
+        dynamicIslandPopupChipsViewModelFactory.create()
     }
 
     override val systemStatusIconBlockListInteractor: SystemStatusIconBlocklistInteractor =
@@ -346,6 +356,9 @@ constructor(
 
     override val popupChips
         get() = statusBarPopupChips.shownQuickActionChips
+
+    override val dynamicIslandChips: List<PopupChipModel>
+        get() = dynamicIslandPopupChips.shownPopupChips
 
     override val areNotificationsLightsOut: Flow<Boolean> =
         combine(
@@ -670,6 +683,7 @@ constructor(
             if (StatusBarPopupChips.isEnabled) {
                 launch { statusBarPopupChips.activate() }
             }
+            launch { dynamicIslandPopupChips.activate() }
             launch { uiEventLogger.hydrateUiEventLogging(chipsFlow = chipsVisibilityModel) }
             awaitCancellation()
         }
