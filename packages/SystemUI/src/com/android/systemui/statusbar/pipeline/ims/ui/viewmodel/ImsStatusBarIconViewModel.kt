@@ -25,7 +25,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.ims.data.repository.ImsIconRepository
-import com.android.systemui.statusbar.pipeline.ims.data.repository.ImsIconRepositoryStore
+import com.android.systemui.statusbar.pipeline.ims.data.repository.ImsRepositoryStore
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractor
 import javax.inject.Inject
@@ -87,6 +87,29 @@ constructor(
             ),
         contentDescriptionRes = R.string.accessibility_status_bar_vowifi,
         stateSelector = { it.isVoWifiAvailable },
+    )
+
+@SysUISingleton
+class VoNrStatusBarIconViewModel
+@Inject
+constructor(
+    interactor: MobileIconsInteractor,
+    imsRepositoryStore: ImsRepositoryStore,
+    @Application scope: CoroutineScope,
+) :
+    BaseImsStatusBarIconViewModel(
+        interactor = interactor,
+        imsRepositoryStore = imsRepositoryStore,
+        scope = scope,
+        iconSet =
+            ImsIconSet(
+                single = R.drawable.ic_nk_vonr,
+                sim1 = R.drawable.ic_nk_vonr1,
+                sim2 = R.drawable.ic_nk_vonr2,
+                dual = R.drawable.ic_nk_vonr12,
+            ),
+        contentDescriptionRes = R.string.accessibility_status_bar_vonr,
+        stateSelector = { it.isVoNrAvailable },
     )
 
 abstract class BaseImsStatusBarIconViewModel(
