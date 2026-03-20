@@ -140,6 +140,7 @@ public class LogAccessDialogActivity extends Activity implements
 
     @Override
     protected void onDestroy() {
+        mHandler.removeMessages(MSG_DISMISS_DIALOG);
         if (mAlert != null && mAlert.isShowing()) {
             mAlert.dismiss();
         }
@@ -147,7 +148,6 @@ public class LogAccessDialogActivity extends Activity implements
 
         super.onDestroy();
     }
-
 
     private boolean readIntentInfo(Intent intent) {
         if (intent == null) {
@@ -257,7 +257,9 @@ public class LogAccessDialogActivity extends Activity implements
         } catch (RemoteException ignored) {
             // Do nothing.
         } finally {
-            mAlert.dismiss();
+            if (mAlert != null && mAlert.isShowing()) {
+                mAlert.dismiss();
+            }
         }
     }
 
