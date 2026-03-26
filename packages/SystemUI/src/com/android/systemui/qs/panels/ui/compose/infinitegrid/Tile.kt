@@ -126,6 +126,8 @@ import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
 import platform.test.motion.compose.values.MotionTestValueKey
 import platform.test.motion.compose.values.motionTestValues
 
@@ -199,16 +201,27 @@ fun ContentScope.Tile(
                 null
             }
 
+        val classicStyle = rememberQSPanelStyle()
+        
         if (tile.spec.spec == "sound" && !iconOnly) {
+            if (classicStyle) return@trace
             QSTileRingerSlider()
             return@trace
+        }
+
+        val iconShapeKey = rememberQSTileIconShapeKey()
+        val labelHide = classicStyle && rememberQSTileLabelHide()
+        val tileHeight = if (!classicStyle || labelHide) {
+            CommonTileDefaults.TileHeight
+        } else {
+            CommonTileDefaults.TileHeight + 8.dp
         }
 
         val shapeMode = if (useMinimalStyle) 0 else rememberTileShapeMode()
         // TODO(b/361789146): Draw the shapes instead of clipping
         val wantCircle = !useMinimalStyle && shapeMode == 4 && iconOnly
         val tileShape =
-            if (wantCircle) {
+            if (wantCircle && !classicStyle) {
                 CircleShape
             } else if (useMinimalStyle) {
                 val useMinimalInvert = rememberAxMinimalInvert()
@@ -252,9 +265,9 @@ fun ContentScope.Tile(
         val expandable =
             if (dynamicTargetResolutionEnabled()) tile.expandable
             else remember { Expandable(mutableSetOf()) }
-        val outerShape = if (wantCircle) RoundedCornerShape(0.dp) else tileShape
+        val outerShape = if (wantCircle && !classicStyle) RoundedCornerShape(0.dp) else tileShape
         val outerColor: () -> Color =
-            if (wantCircle) { { Color.Transparent } } else { { animatedColor } }
+            if (wantCircle || classicStyle) { { Color.Transparent } } else { { animatedColor } }
         val focusBorderColor = MaterialTheme.colorScheme.secondary
         Tooltip(
             text = uiState.label,
@@ -267,6 +280,7 @@ fun ContentScope.Tile(
                 shape = outerShape,
                 squishiness = squishiness,
                 hapticsViewModel = hapticsViewModel,
+                classicStyle = classicStyle,
                 modifier =
                     modifier
                         .then(surfaceRevealModifier)
@@ -278,7 +292,7 @@ fun ContentScope.Tile(
                         }
                         .sysuiResTag("tile_expandable")
                         .fillMaxWidth()
-                        .height(CommonTileDefaults.TileHeight)
+                        .height(tileHeight)
                         .bounceable(
                             currentBounceableInfo.bounceable,
                             currentBounceableInfo.previousTile,
@@ -332,7 +346,6 @@ fun ContentScope.Tile(
                             hapticsViewModel?.setTileInteractionState(
                                 TileHapticsViewModel.TileInteractionState.CLICKED
                             )
-
                             coroutineScope.launch {
                                 // Bounce the content of the tile if we're not animating the
                                 // container.
@@ -345,22 +358,25 @@ fun ContentScope.Tile(
                                 requestToggleTextFeedback(tile.spec)
                             }
                         }
-                if (wantCircle) {
+                if (wantCircle || classicStyle) {
                     val interaction = remember { MutableInteractionSource() }
 
                     Box(Modifier.fillMaxSize()) {
                         Box(
                             modifier = Modifier
-                                .size(CommonTileDefaults.TileHeight)
+                                .size(tileHeight)
                                 .align(Alignment.Center)
-                                .clip(CircleShape)
-                                .drawBehind {
-                                    val brush = colors.iconBackgroundGradient
-                                    if (brush != null) {
-                                        drawRect(brush = brush)
-                                    } else {
-                                        drawRect(color = animatedColor)
-                                    }
+                                .thenIf(!classicStyle) {
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .drawBehind {
+                                            val brush = colors.iconBackgroundGradient
+                                            if (brush != null) {
+                                                drawRect(brush = brush)
+                                            } else {
+                                                drawRect(color = animatedColor)
+                                            }
+                                        }
                                 }
                                 .indication(interaction, LocalIndication.current)
                                 .tileCombinedClickable(
@@ -374,14 +390,28 @@ fun ContentScope.Tile(
                                 .tileTestTag(iconOnly),
                         ) {
                             val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
-                            SmallTileContent(
-                                iconProvider = iconProvider,
-                                color = colors.icon,
-                                modifier =
-                                    Modifier.align(Alignment.Center).bounceScale {
-                                        currentBounceableInfo.bounceable.iconBounceScale
-                                    },
-                            )
+                            if (!classicStyle) {
+                                SmallTileContent(
+                                    iconProvider = iconProvider,
+                                    color = colors.icon,
+                                    modifier =
+                                        Modifier.align(Alignment.Center).bounceScale {
+                                            currentBounceableInfo.bounceable.iconBounceScale
+                                        },
+                                )
+                            } else {
+                                ClassicTileContent(
+                                    label = uiState.label,
+                                    iconProvider = iconProvider,
+                                    iconShapeKey = iconShapeKey,
+                                    colors = colors,
+                                    labelHide = labelHide,
+                                    modifier =
+                                        Modifier.align(Alignment.Center).bounceScale {
+                                            currentBounceableInfo.bounceable.iconBounceScale
+                                        },
+                                )
+                            }
                         }
                     }
                 } else {
@@ -392,6 +422,7 @@ fun ContentScope.Tile(
                     accessibilityUiState = uiState.accessibilityUiState,
                     iconOnly = iconOnly,
                     isDualTarget = isDualTarget,
+                    classicStyle = classicStyle,
                     modifier = contentRevealModifier,
                     colors = colors,
                 ) {
@@ -472,6 +503,7 @@ private fun TileExpandable(
     shape: Shape,
     squishiness: () -> Float,
     hapticsViewModel: TileHapticsViewModel?,
+    classicStyle: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable (Expandable) -> Unit,
 ) {
@@ -480,9 +512,11 @@ private fun TileExpandable(
         controller = rememberExpandableController(color = color, shape = shape),
         modifier =
             modifier
-                .clip(shape)
                 .motionTestValues { squishiness() exportAs TileMotionTestKeys.Squishness }
-                .verticalSquish(squishiness),
+                .verticalSquish(squishiness)
+                .thenIf(!classicStyle) {
+                    Modifier.clip(shape)
+                },
         useModifierBasedImplementation = true,
     ) {
         content(hapticsViewModel?.createStateAwareExpandable(it) ?: it)
@@ -496,6 +530,7 @@ fun TileContainer(
     accessibilityUiState: AccessibilityUiState,
     iconOnly: Boolean,
     isDualTarget: Boolean,
+    classicStyle: Boolean,
     interactionSource: MutableInteractionSource?,
     modifier: Modifier = Modifier,
     colors: TileColors,
@@ -515,7 +550,7 @@ fun TileContainer(
                     interactionSource = interactionSource,
                 )
                 .tileTestTag(iconOnly)
-                .thenIf(!isDualTarget || iconOnly) {
+                .thenIf(!classicStyle && (!isDualTarget || iconOnly)) {
                     Modifier
                         .drawBehind {
                             val brush = colors.iconBackgroundGradient
@@ -933,6 +968,126 @@ private fun rememberGradientCustomColors(): Pair<Color, Color> {
     val start = if (startInt != 0) Color(startInt) else MaterialTheme.colorScheme.primary
     val end = if (endInt != 0) Color(endInt) else MaterialTheme.colorScheme.secondary
     return start to end
+}
+
+@Composable
+fun rememberQSPanelStyle(): Boolean {
+    val context = LocalContext.current
+    val contentResolver = context.contentResolver
+
+    fun readPanelStyleEnabled(): Boolean {
+        return try {
+            Settings.System.getIntForUser(
+                contentResolver, Settings.System.QS_PANEL_STYLE, 0,
+                UserHandle.USER_CURRENT
+            ) != 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    var classicStyleEnabled by remember { mutableStateOf(readPanelStyleEnabled()) }
+
+    DisposableEffect(contentResolver) {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                context.mainExecutor.execute {
+                    classicStyleEnabled = readPanelStyleEnabled()
+                }
+            }
+        }
+
+        contentResolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.QS_PANEL_STYLE),
+            false, observer, UserHandle.USER_ALL
+        )
+
+        onDispose {
+            contentResolver.unregisterContentObserver(observer)
+        }
+    }
+
+    return classicStyleEnabled
+}
+
+@Composable
+fun rememberQSTileLabelHide(): Boolean {
+    val context = LocalContext.current
+    val contentResolver = context.contentResolver
+
+    fun readLabelHideEnabled(): Boolean {
+        return try {
+            Settings.System.getIntForUser(
+                contentResolver, Settings.System.QS_TILE_LABEL_HIDE, 0,
+                UserHandle.USER_CURRENT
+            ) != 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    var labelHideEnabled by remember { mutableStateOf(readLabelHideEnabled()) }
+
+    DisposableEffect(contentResolver) {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                context.mainExecutor.execute {
+                    labelHideEnabled = readLabelHideEnabled()
+                }
+            }
+        }
+
+        contentResolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.QS_TILE_LABEL_HIDE),
+            false, observer, UserHandle.USER_ALL
+        )
+
+        onDispose {
+            contentResolver.unregisterContentObserver(observer)
+        }
+    }
+
+    return labelHideEnabled
+}
+
+@Composable
+fun rememberQSTileIconShapeKey(): String {
+    val context = LocalContext.current
+    val contentResolver = context.contentResolver
+
+    fun readValue(): String {
+        return try {
+            Settings.System.getStringForUser(
+                contentResolver, Settings.System.QS_TILE_ICON_SHAPE,
+                UserHandle.USER_CURRENT
+            ) ?: "circle"
+        } catch (_: Throwable) {
+            "circle"
+        }
+    }
+
+    var value by remember { mutableStateOf(readValue()) }
+
+    DisposableEffect(contentResolver) {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                context.mainExecutor.execute {
+                    value = readValue()
+                }
+            }
+        }
+
+        contentResolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.QS_TILE_ICON_SHAPE),
+            false, observer, UserHandle.USER_ALL
+        )
+
+        onDispose {
+            contentResolver.unregisterContentObserver(observer)
+        }
+    }
+
+    return value
 }
 
 private object TileDefaults {
