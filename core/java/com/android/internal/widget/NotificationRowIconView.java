@@ -18,6 +18,7 @@ package com.android.internal.widget;
 
 import android.annotation.IntDef;
 import android.annotation.Nullable;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.drawable.AdaptiveIconDrawable;
@@ -26,6 +27,7 @@ import android.graphics.drawable.Icon;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.RemotableViewMethod;
+import android.provider.Settings;
 import android.widget.RemoteViews;
 
 import java.lang.annotation.Retention;
@@ -113,7 +115,15 @@ public class NotificationRowIconView extends CachingIconView {
         mIconProvider = iconProvider;
     }
 
+    private boolean shouldUseAppIcon() {
+        ContentResolver resolver = getContext().getContentResolver();
+        return Settings.System.getInt(resolver, "notification_use_app_icons", 1) == 1;
+    }
+
     private Drawable loadAppIcon() {
+        if (!shouldUseAppIcon()) {
+            return null;
+        }
         if (android.app.Flags.bridgedNotifications() && mIconProvider != null) {
             int effectiveIconType = mIconTypeOverride != ICON_TYPE_INVALID
                     ? mIconTypeOverride : mIconProvider.getIconType();
