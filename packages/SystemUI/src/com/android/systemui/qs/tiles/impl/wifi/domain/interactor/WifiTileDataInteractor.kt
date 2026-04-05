@@ -18,6 +18,7 @@ package com.android.systemui.qs.tiles.impl.wifi.domain.interactor
 
 import android.content.Context
 import android.os.UserHandle
+import com.android.settingslib.StatusBarIconSettings.useNewStatusBarIcons
 import com.android.systemui.qs.flags.QsSplitInternetTile
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
@@ -87,7 +88,7 @@ constructor(
 
             if (!isEnabled) {
                 return@combine WifiTileModel.Inactive(
-                    icon = WifiTileIconModel(R.drawable.ic_wifi_off),
+                    icon = WifiTileIconModel(wifiTileOffIconRes(context)),
                     secondaryLabel = null,
                 )
             }
@@ -101,7 +102,11 @@ constructor(
                 )
             } else {
                 WifiTileModel.Inactive(
-                    icon = WifiTileIconModel(R.drawable.vd_wifi),
+                    icon =
+                        WifiTileIconModel(
+                            if (useNewStatusBarIcons(context)) R.drawable.vd_wifi
+                            else WifiIcons.WIFI_NO_SIGNAL
+                        ),
                     secondaryLabel = notConnectedDescription,
                 )
             }
@@ -112,6 +117,14 @@ constructor(
     fun isAvailable(): Boolean = QsSplitInternetTile.isEnabled
 
     private companion object {
+        fun wifiTileOffIconRes(context: Context): Int =
+            if (useNewStatusBarIcons(context)) {
+                R.drawable.ic_signal_wifi_off_updated
+            } else {
+                // This needs its own resource name because ic_signal_wifi_off is flag-overlaid.
+                R.drawable.ic_signal_wifi_off_classic
+            }
+
         fun removeDoubleQuotes(string: String?): String? {
             if (string == null) return null
             return if (string.firstOrNull() == '"' && string.lastOrNull() == '"') {

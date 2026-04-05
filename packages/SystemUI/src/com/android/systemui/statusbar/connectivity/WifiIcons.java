@@ -20,7 +20,7 @@
 
 package com.android.systemui.statusbar.connectivity;
 
-import static com.android.settingslib.flags.Flags.newStatusBarIcons;
+import static com.android.settingslib.StatusBarIconSettings.useNewStatusBarIcons;
 
 import com.android.settingslib.AccessibilityContentDescriptions;
 import com.android.systemui.res.R;
@@ -36,7 +36,7 @@ public class WifiIcons {
      * Check the aconfig flag to decide on which icons to use. Can be removed once the flag is gone
      */
     private static int[] getIconsBasedOnFlag() {
-        if (newStatusBarIcons()) {
+        if (useNewStatusBarIcons()) {
             // TODO(b/396664075):
             // The new wifi icons only define a range of [0, 3]. Since this array is indexed on
             // level, we can simulate the range squash by mapping both level 3 to drawn-level 2, and
@@ -62,7 +62,7 @@ public class WifiIcons {
     public static final int[] WIFI_NO_INTERNET_ICONS = getErrorIconsBasedOnFlag();
 
     private static int [] getErrorIconsBasedOnFlag() {
-        if (newStatusBarIcons()) {
+        if (useNewStatusBarIcons()) {
             // See above note, new wifi icons only have 3 bars, so levels 2 and 3 are the same
             return new int[] {
                 com.android.settingslib.R.drawable.ic_wifi_0_error,
@@ -212,7 +212,7 @@ public class WifiIcons {
     public static final int WIFI_NO_NETWORK = getNoNetworkBasedOnFlag();
 
     private static int getNoNetworkBasedOnFlag() {
-        if (newStatusBarIcons()) {
+        if (useNewStatusBarIcons()) {
             return com.android.settingslib.R.drawable.ic_wifi_0;
         } else {
             return QS_WIFI_NO_NETWORK;
