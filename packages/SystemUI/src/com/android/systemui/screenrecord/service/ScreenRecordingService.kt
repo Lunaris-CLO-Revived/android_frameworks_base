@@ -252,7 +252,13 @@ open class ScreenRecordingService : ComponentService() {
                             parameters.lowQuality,
                             parameters.longerDuration,
                             parameters.hevc,
-                        ),
+                        ).apply {
+                            setResolutionMode(parameters.resolutionMode)
+                            setRequestedFps(parameters.fpsMode)
+                            setTimeLimitMs(parameters.timeLimitMs)
+                            setFileSizeBytes(parameters.fileSizeBytes)
+                            setBitrateMultiplier(parameters.bitrateMultiplier)
+                        },
                 )
             context.startRecording()
             recordingContext = context
