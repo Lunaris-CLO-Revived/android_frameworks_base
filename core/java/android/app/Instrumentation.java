@@ -80,9 +80,8 @@ import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.concurrent.TimeoutException;
 
-import com.android.internal.util.lunaris.AttestationHooks;
-import com.android.internal.util.lunaris.PixelPropsUtils;
 import com.android.internal.util.lunaris.PerAppsPropsUtils;
+import com.android.internal.util.lunaris.PixelPropsUtils;
 
 /**
  * Base class for implementing application instrumentation code.  When running
@@ -1368,7 +1367,6 @@ public class Instrumentation {
         Application app = getFactory(context.getPackageName())
                 .instantiateApplication(cl, className);
         app.attach(context);
-        AttestationHooks.setProps(context);
         PixelPropsUtils.setProps(context);
         PerAppsPropsUtils.setProps(context);
         return app;
@@ -1389,7 +1387,6 @@ public class Instrumentation {
             ClassNotFoundException {
         Application app = (Application)clazz.newInstance();
         app.attach(context);
-        AttestationHooks.setProps(context);
         PixelPropsUtils.setProps(context);
         PerAppsPropsUtils.setProps(context);
         return app;
