@@ -1266,8 +1266,10 @@ public final class Choreographer {
 
     void doCallbacks(int callbackType) {
         CallbackRecord callbacks;
-        long frameTimeNanos = mFrameData.mFrameTimeNanos;
         synchronized (mLock) {
+            if (mCallbackQueues[callbackType].mHead == null) {
+                return;
+            }
             // We use "now" to determine when callbacks become due because it's possible
             // for earlier processing phases in a frame to post callbacks that should run
             // in a following phase, such as an input event that causes an animation to start.
