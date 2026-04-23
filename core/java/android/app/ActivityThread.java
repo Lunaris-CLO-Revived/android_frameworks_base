@@ -216,6 +216,7 @@ import android.util.SuperNotCalledException;
 import android.util.UtilConfig;
 import android.util.proto.ProtoOutputStream;
 import android.view.Choreographer;
+import android.view.animation.AnimationUtils;
 import android.view.Display;
 import android.view.SurfaceControl;
 import android.view.ThreadedRenderer;
@@ -8418,6 +8419,16 @@ public final class ActivityThread extends ClientTransactionHandler
 // QTI_BEGIN: 2018-12-02: Core: IOP/UXE: This change is related to IOP and UXE Feature.
         }
 // QTI_END: 2018-12-02: Core: IOP/UXE: This change is related to IOP and UXE Feature.
+
+        if (!Process.isIsolated()) {
+            try {
+                if (AnimationUtils.ActivityAnimations.sPerfAnimEnabled) {
+                    AnimationUtils.ActivityAnimations.preload(appContext);
+                }
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to preload animations", e);
+            }
+        }
 
         try {
             mgr.finishAttachApplication(mStartSeq, timestampApplicationOnCreateNs);
