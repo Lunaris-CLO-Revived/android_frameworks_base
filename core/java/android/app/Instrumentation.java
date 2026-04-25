@@ -80,7 +80,6 @@ import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.concurrent.TimeoutException;
 
-import com.android.internal.util.lunaris.PerAppsPropsUtils;
 import com.android.internal.util.lunaris.PixelPropsUtils;
 
 /**
@@ -1368,7 +1367,6 @@ public class Instrumentation {
                 .instantiateApplication(cl, className);
         app.attach(context);
         PixelPropsUtils.setProps(context);
-        PerAppsPropsUtils.setProps(context);
         return app;
     }
     
@@ -1388,7 +1386,6 @@ public class Instrumentation {
         Application app = (Application)clazz.newInstance();
         app.attach(context);
         PixelPropsUtils.setProps(context);
-        PerAppsPropsUtils.setProps(context);
         return app;
     }
 
