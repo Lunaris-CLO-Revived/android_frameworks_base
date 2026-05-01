@@ -222,6 +222,7 @@ fun ContentScope.Tile(
 
         val shapeMode = if (useMinimalStyle) 0 else rememberTileShapeMode()
         // TODO(b/361789146): Draw the shapes instead of clipping
+        val animationStyle = rememberQSTileAnimationStyle()
         val wantCircle = !useMinimalStyle && shapeMode == 4 && iconOnly
         val tileShape =
             if (wantCircle && !classicStyle) {
@@ -296,6 +297,7 @@ fun ContentScope.Tile(
                         .sysuiResTag("tile_expandable")
                         .fillMaxWidth()
                         .height(tileHeight)
+                        .tileToggleAnimation(animationStyle, uiState.visualState)
                         .bounceable(
                             currentBounceableInfo.bounceable,
                             currentBounceableInfo.previousTile,
