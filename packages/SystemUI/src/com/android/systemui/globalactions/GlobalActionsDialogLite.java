@@ -28,7 +28,6 @@ import static android.view.WindowManager.TAKE_SCREENSHOT_SELECTED_REGION;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.SOME_AUTH_REQUIRED_AFTER_USER_REQUEST;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_NOT_REQUIRED;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN;
-import static com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled;
 import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
 
 import static org.lineageos.internal.util.PowerMenuConstants.*;
@@ -87,7 +86,9 @@ import android.telephony.ServiceState;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
 import android.util.ArraySet;
+import android.util.DisplayMetrics;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 import android.view.GestureDetector;
 import android.view.IWindowManager;
@@ -108,7 +109,8 @@ import android.widget.ImageView.ScaleType;
 import android.widget.LinearLayout;
 import android.widget.ListPopupWindow;
 import android.widget.TextView;
-import android.window.OnBackInvokedCallback;
+import android.window.BackEvent;
+import android.window.OnBackAnimationCallback;
 import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.NonNull;
@@ -116,6 +118,8 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LifecycleRegistry;
 
+import com.android.axion.blur.AxBlurColors;
+import com.android.axion.blur.AxWindowBlurController;
 import com.android.app.animation.Interpolators;
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -160,6 +164,7 @@ import com.android.systemui.scrim.ScrimDrawable;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeDisplayAware;
+import com.android.systemui.shade.shared.flag.ShadeWindowGoesAround;
 import com.android.systemui.statusbar.VibratorHelper;
 import com.android.systemui.statusbar.phone.DialogDelegate;
 import com.android.systemui.statusbar.phone.LightBarController;
@@ -221,6 +226,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private static final String INTERACTION_JANK_TAG = "global_actions";
 
     private static final boolean SHOW_SILENT_TOGGLE = true;
+    private static final float BACK_ANIMATION_MIN_SCALE = 0.9f;
+    private static final float BACK_ANIMATION_MARGIN_DP = 8f;
 
     /* Valid settings for restart actions keys.
      * see lineage-sdk config.xml config_restartActionsList */
@@ -307,7 +314,6 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private final boolean mIsTv;
     private final boolean mHasVibrator;
     private final boolean mShowSilentToggle;
-    private final boolean mTranslucentPowerMenu;
     @NonNull
     private final EmergencyAffordanceManager mEmergencyAffordanceManager;
     @NonNull
@@ -361,6 +367,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      */
     @Nullable
     private CountDownLatch mDismissLatchForTesting;
+    private final Handler mHandler;
 
     private final UserTracker.Callback mOnUserSwitched = new UserTracker.Callback() {
         @Override
@@ -501,9 +508,6 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mPowerManager = powerManager;
         mPackageManager = packageManager;
         mDelegateFactory = delegateFactory;
-        mTranslucentPowerMenu =
-                resources.getBoolean(
-                        com.android.systemui.res.R.bool.config_translucentStandalonePowerMenu);
 
         mHandler = new Handler(mMainHandler.getLooper()) {
             public void handleMessage(@NonNull Message msg) {
@@ -664,15 +668,13 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         WindowManager.LayoutParams attrs = dialog.getWindow().getAttributes();
         attrs.setTitle("GlobalActionsDialogLite");
+        attrs.width = MATCH_PARENT;
+        attrs.height = MATCH_PARENT;
         attrs.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-        if (isVolumeAndPowerBlurEnabled() && mTranslucentPowerMenu) {
-            attrs.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-            attrs.setBlurBehindRadius(mContext.getResources().getDimensionPixelSize(
-                    com.android.systemui.res.R.dimen.global_actions_blur_radius));
-        }
         dialog.getWindow().setAttributes(attrs);
         // Don't acquire soft keyboard focus, to avoid destroying state when capturing bugreports
         dialog.getWindow().addFlags(FLAG_ALT_FOCUSABLE_IM);
+        AxWindowBlurController.applyBlurBehind(dialog.getWindow(), mContext);
 
         mUserTracker.addCallback(mOnUserSwitched, mBackgroundExecutor);
         mDelegate.show(expandable);
@@ -1960,6 +1962,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      */
     @Override
     public void onShow(DialogInterface dialog) {
+        AxWindowBlurController.applyBlurBehind(((Dialog) dialog).getWindow(), mContext);
         mMetricsLogger.visible(MetricsEvent.POWER_MENU);
         mUiEventLogger.log(GlobalActionsEvent.GA_POWER_MENU_OPEN);
         mInteractor.onShown();
@@ -3075,6 +3078,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         @Nullable
         SystemUIDialog mCurrentDialog;
         private GlobalActionsLayoutLite mGlobalActionsLayout;
+        private View mScrimView;
         @Nullable
         private ScrimDrawable mBackgroundDrawable;
         @Nullable
@@ -3087,10 +3091,32 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         private ListPopupWindow mOverflowPopup;
         private float mInitialWindowDimAmount;
 
-        private final OnBackInvokedCallback mOnBackInvokedCallback = () -> {
-            logOnBackInvocation();
-            dismiss();
-        };
+        private float mBackStartY = Float.NaN;
+
+        private final OnBackAnimationCallback mBackAnimationCallback =
+                new OnBackAnimationCallback() {
+                    @Override
+                    public void onBackStarted(BackEvent backEvent) {
+                        mBackStartY = backEvent.getTouchY();
+                    }
+
+                    @Override
+                    public void onBackProgressed(BackEvent backEvent) {
+                        updateBackAnimation(backEvent);
+                    }
+
+                    @Override
+                    public void onBackCancelled() {
+                        resetBackAnimation();
+                    }
+
+                    @Override
+                    public void onBackInvoked() {
+                        resetBackAnimation();
+                        logOnBackInvocation();
+                        dismiss();
+                    }
+                };
 
         @VisibleForTesting
         final GestureDetector.SimpleOnGestureListener mGestureListener =
@@ -3317,6 +3343,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                     blurInteractor.isBlurCurrentlySupported().getValue());
             ViewGroup container =
                     dialog.findViewById(com.android.systemui.res.R.id.global_actions_container);
+            mScrimView = dialog.findViewById(
+                    com.android.systemui.res.R.id.global_actions_background_scrim);
             container.setOnTouchListener((v, event) -> {
                 mGestureDetector.onTouchEvent(event);
                 return v.onTouchEvent(event);
@@ -3343,6 +3371,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
             if (mBackgroundDrawable == null) {
                 mBackgroundDrawable = new ScrimDrawable();
+            }
+            View list = dialog.findViewById(R.id.list);
+            if (list != null) {
+                list.setBackgroundTintList(
+                        AxBlurColors.surfaceContainerTintList(dialog.getContext()));
             }
             // If user entered from the lock screen and smart lock was enabled, disable it
             int user = mSelectedUserInteractor.getSelectedUserId();
@@ -3394,6 +3427,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         @Override
         public void onStart(@NonNull SystemUIDialog dialog) {
+            AxWindowBlurController.applyBlurBehind(dialog.getWindow(), mContext);
             mGlobalActionsLayout.updateList();
             mLightBarController.setGlobalActionsVisible(true);
 
@@ -3401,7 +3435,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             GradientColors colors = mColorExtractor.getNeutralColors();
             updateColors(dialog, colors, false /* animate */);
             dialog.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, mOnBackInvokedCallback);
+                    OnBackInvokedDispatcher.PRIORITY_OVERLAY, mBackAnimationCallback);
             if (DEBUG) Log.d(TAG, "OnBackInvokedCallback handler registered");
 
             if (SceneContainerFlag.isEnabled()) {
@@ -3452,8 +3486,39 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mLightBarController.setGlobalActionsVisible(false);
             mColorExtractor.removeOnColorsChangedListener(this);
             dialog.getOnBackInvokedDispatcher()
-                    .unregisterOnBackInvokedCallback(mOnBackInvokedCallback);
+                    .unregisterOnBackInvokedCallback(mBackAnimationCallback);
             if (DEBUG) Log.d(TAG, "OnBackInvokedCallback handler unregistered");
+        }
+
+        private void updateBackAnimation(BackEvent backEvent) {
+            float progress = Interpolators.BACK_GESTURE.getInterpolation(backEvent.getProgress());
+            float scale = 1f - progress * (1f - BACK_ANIMATION_MIN_SCALE);
+            DisplayMetrics displayMetrics = mGlobalActionsLayout.getResources().getDisplayMetrics();
+            float maxMarginPx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP, BACK_ANIMATION_MARGIN_DP, displayMetrics);
+            float maxTranslationX = (displayMetrics.widthPixels
+                    - displayMetrics.widthPixels * BACK_ANIMATION_MIN_SCALE) * 0.5f - maxMarginPx;
+            float maxTranslationY = (displayMetrics.heightPixels
+                    - displayMetrics.heightPixels * BACK_ANIMATION_MIN_SCALE) * 0.5f - maxMarginPx;
+            float touchY = backEvent.getTouchY();
+            float progressY = Float.isNaN(touchY) || Float.isNaN(mBackStartY)
+                    ? 0f
+                    : (touchY - mBackStartY) / displayMetrics.heightPixels;
+            int direction = backEvent.getSwipeEdge() == BackEvent.EDGE_LEFT
+                    ? 1
+                    : backEvent.getSwipeEdge() == BackEvent.EDGE_RIGHT ? -1 : 0;
+            mGlobalActionsLayout.setTranslationX(progress * direction * maxTranslationX);
+            mGlobalActionsLayout.setTranslationY(progressY * maxTranslationY);
+            mGlobalActionsLayout.setScaleX(scale);
+            mGlobalActionsLayout.setScaleY(scale);
+        }
+
+        private void resetBackAnimation() {
+            mBackStartY = Float.NaN;
+            mGlobalActionsLayout.setTranslationX(0f);
+            mGlobalActionsLayout.setTranslationY(0f);
+            mGlobalActionsLayout.setScaleX(1f);
+            mGlobalActionsLayout.setScaleY(1f);
         }
 
         private void logOnBackInvocation() {
@@ -3466,9 +3531,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 return;
             }
             DialogTransitionAnimator.Controller controller =
-                    expandable != null ? expandable.dialogTransitionController(
-                            new DialogCuj(InteractionJankMonitor.CUJ_SHADE_DIALOG_OPEN,
-                                    INTERACTION_JANK_TAG)) : null;
+                    expandable != null && !AxWindowBlurController.supportsBlur()
+                            ? expandable.dialogTransitionController(
+                                    new DialogCuj(InteractionJankMonitor.CUJ_SHADE_DIALOG_OPEN,
+                                            INTERACTION_JANK_TAG))
+                            : null;
             if (controller != null) {
                 if (TransitionAnimator.Companion.dynamicTargetResolutionEnabled()) {
                     mDialogTransitionAnimator.show(mCurrentDialog,
@@ -3531,12 +3598,21 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
             Window window = dialog.getWindow();
             final int rotation = dialog.getContext().getDisplay().getRotation();
+            boolean blurSupported = AxWindowBlurController.supportsBlur();
 
             animator.addUpdateListener(valueAnimator -> {
                 float progress = (float) valueAnimator.getAnimatedValue();
 
                 float alpha = isEnter ? progress : 1 - progress;
-                mGlobalActionsLayout.setAlpha(alpha);
+                if (blurSupported) {
+                    mGlobalActionsLayout.setAlpha(1f);
+                    setListContentAlpha(dialog, alpha);
+                } else {
+                    mGlobalActionsLayout.setAlpha(alpha);
+                }
+                if (mScrimView != null) {
+                    mScrimView.setAlpha(alpha);
+                }
                 window.setDimAmount(mInitialWindowDimAmount * alpha);
 
                 // TODO(b/213872558): Support devices that don't have their power button on the
@@ -3560,17 +3636,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             });
 
             animator.addListener(new AnimatorListenerAdapter() {
-                private int mPreviousLayerType;
-
-                @Override
-                public void onAnimationStart(@NonNull Animator animation, boolean isReverse) {
-                    mPreviousLayerType = mGlobalActionsLayout.getLayerType();
-                    mGlobalActionsLayout.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-                }
-
                 @Override
                 public void onAnimationEnd(Animator animation) {
-                    mGlobalActionsLayout.setLayerType(mPreviousLayerType, null);
                     if (then != null) {
                         then.run();
                     }
@@ -3578,6 +3645,16 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             });
 
             animator.start();
+        }
+
+        private void setListContentAlpha(@NonNull SystemUIDialog dialog, float alpha) {
+            ViewGroup list = dialog.findViewById(R.id.list);
+            if (list == null) {
+                return;
+            }
+            for (int i = 0; i < list.getChildCount(); i++) {
+                list.getChildAt(i).setAlpha(alpha);
+            }
         }
 
         public void hide() {

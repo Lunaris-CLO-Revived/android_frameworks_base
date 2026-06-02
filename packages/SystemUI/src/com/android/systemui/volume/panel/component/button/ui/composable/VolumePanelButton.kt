@@ -42,6 +42,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileDetailsEntryWideCornerRadius
 import com.android.systemui.qs.ui.compose.borderOnFocus
+import com.android.axion.blur.AxBlurSurfaceDefaults
 
 /** Button with a label below it */
 @Composable
@@ -70,10 +71,10 @@ fun VolumePanelButton(
                     .height(56.dp)
                     .semantics(properties = semantics),
             color =
-                when {
-                    !isEnabled -> MaterialTheme.colorScheme.surfaceContainerHighest
-                    isActive -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                if (isEnabled && isActive) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    AxBlurSurfaceDefaults.surfaceColor()
                 },
             shape = RoundedCornerShape(28.dp),
             contentColor =

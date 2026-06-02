@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.axion.blur.AxBlurSurface
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.graphics.ColorUtils
@@ -146,6 +147,7 @@ fun SystemUIDialogFactory.createBottomSheet(
     // TODO(b/337205027): remove maxWidth parameter when aligned to M3 spec
     maxWidth: Dp = Dp.Unspecified,
     containerColorProvider: @Composable () -> Color = { MaterialTheme.colorScheme.surfaceContainer },
+    useAxBlur: Boolean = false,
 ): ComponentSystemUIDialog {
     return create(
         context = context,
@@ -205,7 +207,7 @@ fun SystemUIDialogFactory.createBottomSheet(
                     dialog.blurInteractor!!.isBlurCurrentlySupported.collectAsStateWithLifecycle()
                 val isBlurEnabled = isVolumeAndPowerBlurEnabled()
                 val backgroundBlurModifier =
-                    if (isBlurEnabled) {
+                    if (!useAxBlur && isBlurEnabled) {
                         val bottomsheetBlurRadius =
                             dimensionResource(R.dimen.bottomsheet_blur_radius)
                         val cornerRadius = dimensionResource(R.dimen.bottom_sheet_corner_radius)
@@ -240,20 +242,24 @@ fun SystemUIDialogFactory.createBottomSheet(
                     } else {
                         null
                     }
+                val shape = RoundedCornerShape(topStart = radius, topEnd = radius)
+                val surfaceModifier =
+                    Modifier.bottomSheetPaddings()
+                        // consume input so it doesn't get to the parent Composable
+                        .bottomSheetClickable {}
+                        .widthIn(
+                            max =
+                                if (maxWidth.isSpecified) maxWidth
+                                else DraggableBottomSheet.MaxWidth
+                        )
+                        .then(backgroundBlurModifier ?: Modifier)
                 Surface(
-                    modifier =
-                        Modifier.bottomSheetPaddings()
-                            // consume input so it doesn't get to the parent Composable
-                            .bottomSheetClickable {}
-                            .widthIn(
-                                max =
-                                    if (maxWidth.isSpecified) maxWidth
-                                    else DraggableBottomSheet.MaxWidth
-                            )
-                            .then(backgroundBlurModifier ?: Modifier),
-                    shape = RoundedCornerShape(topStart = radius, topEnd = radius),
+                    modifier = surfaceModifier,
+                    shape = shape,
                     color =
-                        if (isBlurEnabled) {
+                        if (useAxBlur) {
+                            Color.Transparent
+                        } else if (isBlurEnabled) {
                             if (isBlurSupported) {
                                 Color(
                                     ColorUtils.compositeColors(
@@ -268,24 +274,33 @@ fun SystemUIDialogFactory.createBottomSheet(
                             containerColorProvider()
                         },
                 ) {
-                    Box(
-                        Modifier.padding(
-                            bottom =
-                                with(LocalDensity.current) {
-                                    WindowInsets.safeDrawing.getBottom(this).toDp()
+                    Box {
+                        if (useAxBlur) {
+                            AxBlurSurface(
+                                modifier = Modifier.matchParentSize(),
+                                shape = shape,
+                                cornerRadius = radius,
+                            )
+                        }
+                        Box(
+                            Modifier.padding(
+                                bottom =
+                                    with(LocalDensity.current) {
+                                        WindowInsets.safeDrawing.getBottom(this).toDp()
+                                    }
+                            )
+                        ) {
+                            if (isDraggable) {
+                                Column(
+                                    Modifier.wrapContentWidth(Alignment.CenterHorizontally),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    DragHandle(dialog)
+                                    content(dialog)
                                 }
-                        )
-                    ) {
-                        if (isDraggable) {
-                            Column(
-                                Modifier.wrapContentWidth(Alignment.CenterHorizontally),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                DragHandle(dialog)
+                            } else {
                                 content(dialog)
                             }
-                        } else {
-                            content(dialog)
                         }
                     }
                 }

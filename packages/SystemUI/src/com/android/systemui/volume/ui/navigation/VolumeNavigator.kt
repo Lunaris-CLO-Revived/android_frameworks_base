@@ -130,6 +130,7 @@ constructor(
             // TODO(b/337205027) change maxWidth
             maxWidth = 800.dp,
             containerColorProvider = { MaterialTheme.colorScheme.surface },
+            useAxBlur = true,
         )
     }
 }
