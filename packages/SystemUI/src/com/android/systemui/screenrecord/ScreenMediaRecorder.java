@@ -32,6 +32,7 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
+import android.hardware.display.VirtualDisplayConfig;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
@@ -236,7 +237,9 @@ public class ScreenMediaRecorder {
         if (mRequestedFps > 0) {
             refreshRate = mRequestedFps;
         } else {
-            refreshRate = mLowQuality ? LOW_VIDEO_FRAME_RATE : (int) display.getRefreshRate();
+            refreshRate = mLowQuality
+                    ? LOW_VIDEO_FRAME_RATE
+                    : Math.round(display.getRefreshRate());
         }
         if (mMaxRefreshRate != 0 && refreshRate > mMaxRefreshRate) refreshRate = mMaxRefreshRate;
         int targetWidth = metrics.widthPixels;
@@ -291,13 +294,18 @@ public class ScreenMediaRecorder {
         mMediaRecorder.prepare();
         // Create surface
         mInputSurface = mMediaRecorder.getSurface();
+        VirtualDisplayConfig.Builder virtualDisplayConfig =
+                new VirtualDisplayConfig.Builder(
+                                "Recording Display",
+                                videoParameters.mWidth,
+                                videoParameters.mHeight,
+                                metrics.densityDpi)
+                        .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
+                        .setSurface(mInputSurface)
+                        .setDisplayIdToMirror(mDisplayId)
+                        .setRequestedRefreshRate(videoParameters.mRefreshRate);
         mVirtualDisplay = mMediaProjection.createVirtualDisplay(
-                "Recording Display",
-                videoParameters.mWidth,
-                videoParameters.mHeight,
-                metrics.densityDpi,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                mInputSurface,
+                virtualDisplayConfig,
                 new VirtualDisplay.Callback() {
                     @Override
                     public void onStopped() {
@@ -346,7 +354,7 @@ public class ScreenMediaRecorder {
     private VideoParameters getSupportedSize(final int screenWidth, final int screenHeight,
             int refreshRate)
             throws IOException {
-        String videoType = MediaFormat.MIMETYPE_VIDEO_AVC;
+        String videoType = mHEVC ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AVC;
 
         // Get max size from the encoder,
         // implicitly decoder supports this size and
@@ -373,16 +381,13 @@ public class ScreenMediaRecorder {
         if (width >= screenWidthAligned && height >= screenHeightAligned
                 && vc.isSizeSupported(screenWidthAligned, screenHeightAligned)) {
             // Desired size is supported, now get the rate
-            int maxRate = getSupportedFrameRateFor(vc, screenWidthAligned, screenHeightAligned);
-
-            if (maxRate < refreshRate) {
-                refreshRate = maxRate;
-            }
-            VideoParameters parameters = new VideoParameters(
-                    /* mWidth= */ screenWidthAligned,
-                    /* mHeight= */ screenHeightAligned,
-                    /* mRefreshRate= */ refreshRate
-            );
+            VideoParameters parameters = adjustSizeForFrameRate(
+                    vc,
+                    screenWidth,
+                    screenHeight,
+                    screenWidthAligned,
+                    screenHeightAligned,
+                    refreshRate);
             Log.d(TAG, "Screen size supported with parameters: " + parameters);
             return parameters;
         }
@@ -401,18 +406,55 @@ public class ScreenMediaRecorder {
         }
 
         // Find max supported rate for size
-        int maxRate = getSupportedFrameRateFor(vc, scaledWidth, scaledHeight);
-        if (maxRate < refreshRate) {
-            refreshRate = maxRate;
+        VideoParameters parameters = adjustSizeForFrameRate(
+                vc, screenWidth, screenHeight, scaledWidth, scaledHeight, refreshRate);
+        Log.d(TAG, "Resized by " + scale + " to parameters: " + parameters);
+        return parameters;
+    }
+
+    private VideoParameters adjustSizeForFrameRate(
+            MediaCodecInfo.VideoCapabilities videoCapabilities,
+            int screenWidth,
+            int screenHeight,
+            int maxWidth,
+            int maxHeight,
+            int frameRate) {
+        int maxRate = getSupportedFrameRateFor(videoCapabilities, maxWidth, maxHeight);
+        if (maxRate >= frameRate || mRequestedFps == 0) {
+            return new VideoParameters(
+                    /* mWidth= */ maxWidth,
+                    /* mHeight= */ maxHeight,
+                    /* mRefreshRate= */ Math.min(maxRate, frameRate));
         }
 
-        VideoParameters parameters = new VideoParameters(
-                /* mWidth= */ scaledWidth,
-                /* mHeight= */ scaledHeight,
-                /* mRefreshRate= */ refreshRate
-        );
-        Log.d(TAG, "Resized to parameters: " + parameters);
-        return parameters;
+        int widthAlignment = videoCapabilities.getWidthAlignment();
+        int heightAlignment = videoCapabilities.getHeightAlignment();
+        int minWidth = videoCapabilities.getSupportedWidths().getLower();
+        int minHeight = videoCapabilities.getSupportedHeights().getLower();
+
+        for (int height = maxHeight; height >= minHeight; height -= heightAlignment) {
+            int width = (int) ((long) screenWidth * height / screenHeight);
+            width -= width % widthAlignment;
+            if (width > maxWidth) {
+                continue;
+            }
+            if (width < minWidth) {
+                break;
+            }
+            if (videoCapabilities.areSizeAndRateSupported(width, height, frameRate)) {
+                Log.d(
+                        TAG,
+                        "Resized for requested rate " + frameRate + ": " + width + ", " + height);
+                return new VideoParameters(
+                        /* mWidth= */ width,
+                        /* mHeight= */ height,
+                        /* mRefreshRate= */ frameRate);
+            }
+        }
+        return new VideoParameters(
+                /* mWidth= */ maxWidth,
+                /* mHeight= */ maxHeight,
+                /* mRefreshRate= */ maxRate);
     }
 
     /**
