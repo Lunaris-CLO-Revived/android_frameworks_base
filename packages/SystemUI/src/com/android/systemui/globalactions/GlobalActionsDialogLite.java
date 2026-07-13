@@ -703,6 +703,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         return PowerMenuUtils.isAdvancedRestartPossible(mContext);
     }
 
+    private boolean opensSubmenu(Action action) {
+        return action instanceof PowerOptionsAction
+                || (action instanceof RestartAction && shouldShowRestartSubmenu())
+                || action instanceof UsersAction;
+    }
+
     /**
      * Returns the maximum number of power menu items to show based on which GlobalActions
      * layout is being used.
@@ -2133,9 +2139,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             if (!(item instanceof SilentModeTriStateAction)) {
                 if (mDelegate != null) {
                     // don't dismiss the dialog if we're opening the power/restart options menu
-                    if (!(item instanceof PowerOptionsAction ||
-                            (item instanceof RestartAction && shouldShowRestartSubmenu()) ||
-                            (item instanceof UsersAction))) {
+                    if (!opensSubmenu(item)) {
                         // Usually clicking an item shuts down the phone, locks, or starts an
                         // activity. We don't want to animate back into the power button when that
                         // happens, so we disable the dialog animation before dismissing.
@@ -2157,10 +2161,20 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     /**
      * The adapter used for items in the overflow menu.
      */
-    public class MyPowerOptionsAdapter extends BaseAdapter {
+    public class MyPowerOptionsAdapter extends MultiListAdapter {
         @Override
         public int getCount() {
             return mPowerItems.size();
+        }
+
+        @Override
+        public int countSeparatedItems() {
+            return 0;
+        }
+
+        @Override
+        public int countListItems() {
+            return getCount();
         }
 
         @Override
@@ -2183,6 +2197,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             int viewLayoutResource = com.android.systemui.res.R.layout.global_actions_grid_item_lite;
             View view = convertView != null ? convertView
                     : LayoutInflater.from(mContext).inflate(viewLayoutResource, parent, false);
+            view.setId(View.generateViewId());
             view.setOnClickListener(v -> onClickItem(position));
             if (action instanceof LongPressAction) {
                 view.setOnLongClickListener(v -> onLongClickItem(position));
@@ -2204,7 +2219,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             return view;
         }
 
-        private boolean onLongClickItem(int position) {
+        @Override
+        public boolean onLongClickItem(int position) {
             final Action action = getItem(position);
             if (action instanceof LongPressAction) {
                 if (mDelegate != null) {
@@ -2220,20 +2236,25 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             return false;
         }
 
-        private void onClickItem(int position) {
+        @Override
+        public void onClickItem(int position) {
             Action item = getItem(position);
             if (!(item instanceof SilentModeTriStateAction)) {
-                if (mDelegate != null &&
-                        !(item instanceof RestartAction && shouldShowRestartSubmenu())) {
+                if (mDelegate != null && !opensSubmenu(item)) {
                     // Usually clicking an item shuts down the phone, locks, or starts an activity.
                     // We don't want to animate back into the power button when that happens, so we
                     // disable the dialog animation before dismissing.
                     mDelegate.dismissWithoutAnimation();
-                } else {
-                    Log.w(TAG, "Action clicked while mDialog is null.");
+                } else if (mDelegate == null) {
+                    Log.w(TAG, "Action clicked while mDelegate is null.");
                 }
                 item.onPress();
             }
+        }
+
+        @Override
+        public boolean shouldBeSeparated(int position) {
+            return false;
         }
     }
 
@@ -2368,13 +2389,13 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         void onClickItem(int position) {
             Action item = getItem(position);
             if (!(item instanceof SilentModeTriStateAction)) {
-                if (mDelegate != null) {
+                if (mDelegate != null && !opensSubmenu(item)) {
                     // Usually clicking an item shuts down the phone, locks, or starts an activity.
                     // We don't want to animate back into the power button when that happens, so we
                     // disable the dialog animation before dismissing.
                     mDelegate.dismissWithoutAnimation();
-                } else {
-                    Log.w(TAG, "Action clicked while mDialog is null.");
+                } else if (mDelegate == null) {
+                    Log.w(TAG, "Action clicked while mDelegate is null.");
                 }
                 item.onPress();
             }
@@ -2563,7 +2584,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         private void onClick() {
             if (mDelegate != null) {
                 // don't dismiss the dialog if we're opening the power options menu
-                if (!(this instanceof PowerOptionsAction)) {
+                if (!opensSubmenu(this)) {
                     // Usually clicking an item shuts down the phone, locks, or starts an
                     // activity. We don't want to animate back into the power button when that
                     // happens, so we disable the dialog animation before dismissing.
@@ -3116,8 +3137,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         private ScrimDrawable mBackgroundDrawable;
         @Nullable
         private Dialog mPowerOptionsDialog;
-        @Nullable
-        private Dialog mRestartOptionsDialog;
+        private boolean mShowingRestartOptions;
         @Nullable
         private Dialog mUsersDialog;
         @Nullable
@@ -3146,8 +3166,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                     @Override
                     public void onBackInvoked() {
                         resetBackAnimation();
-                        logOnBackInvocation();
-                        dismiss();
+                        if (!dismissRestartOptions()) {
+                            logOnBackInvocation();
+                            dismiss();
+                        }
                     }
                 };
 
@@ -3163,6 +3185,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                     @Override
                     public boolean onSingleTapUp(@NonNull MotionEvent e) {
                         // Close without opening shade
+                        if (dismissRestartOptions()) {
+                            return true;
+                        }
                         mUiEventLogger.log(GlobalActionsEvent.GA_CLOSE_TAP_OUTSIDE);
                         if (mCurrentDialog != null) {
                             mCurrentDialog.cancel();
@@ -3328,10 +3353,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
 
         public void showRestartOptionsMenu() {
+            dismissOverflow();
+            dismissPowerOptions();
             if (mRestartOptionsAdapter != null) {
-                mRestartOptionsDialog = GlobalActionsPowerDialog.create(mContext,
-                        mRestartOptionsAdapter);
-                mRestartOptionsDialog.show();
+                mShowingRestartOptions = true;
+                animateMenuChange(mRestartOptionsAdapter, getMenuTransitionOffset());
             }
         }
 
@@ -3379,8 +3405,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mScrimView = dialog.findViewById(
                     com.android.systemui.res.R.id.global_actions_background_scrim);
             container.setOnTouchListener((v, event) -> {
-                mGestureDetector.onTouchEvent(event);
-                return v.onTouchEvent(event);
+                return mGestureDetector.onTouchEvent(event) || v.onTouchEvent(event);
             });
 
             View overflowButton = dialog.findViewById(
@@ -3716,7 +3741,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         private void onDismiss() {
             dismissOverflow();
             dismissPowerOptions();
-            dismissRestartOptions();
+            mShowingRestartOptions = false;
+            resetMenuTransition();
             dismissUsers();
             mTopUiController.setRequestTopUi(false, TAG);
         }
@@ -3733,9 +3759,61 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             }
         }
 
-        private void dismissRestartOptions() {
-            if (mRestartOptionsDialog != null) {
-                mRestartOptionsDialog.dismiss();
+        private boolean dismissRestartOptions() {
+            if (!mShowingRestartOptions) {
+                return false;
+            }
+            mShowingRestartOptions = false;
+            animateMenuChange(mAdapter, -getMenuTransitionOffset());
+            return true;
+        }
+
+        private float getMenuTransitionOffset() {
+            float offset = mGlobalActionsLayout.getAnimationOffsetX();
+            return mGlobalActionsLayout.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+                    ? -offset
+                    : offset;
+        }
+
+        private void animateMenuChange(MultiListAdapter adapter, float startTranslationX) {
+            resetMenuTransition();
+            mGlobalActionsLayout.setAdapter(adapter);
+            mGlobalActionsLayout.updateList();
+
+            ViewGroup list = mCurrentDialog != null ? mCurrentDialog.findViewById(R.id.list) : null;
+            if (list == null) {
+                return;
+            }
+            int duration = mContext.getResources().getInteger(
+                    R.integer.config_activityShortDur);
+            list.setTranslationX(startTranslationX);
+            list.animate()
+                    .translationX(0f)
+                    .setDuration(duration)
+                    .setInterpolator(Interpolators.STANDARD)
+                    .start();
+            for (int i = 0; i < list.getChildCount(); i++) {
+                View child = list.getChildAt(i);
+                child.setAlpha(0f);
+                child.animate()
+                        .alpha(1f)
+                        .setDuration(duration)
+                        .setInterpolator(Interpolators.STANDARD)
+                        .start();
+            }
+        }
+
+        private void resetMenuTransition() {
+            ViewGroup list = mCurrentDialog != null ? mCurrentDialog.findViewById(R.id.list) : null;
+            if (list == null) {
+                return;
+            }
+            list.animate().cancel();
+            list.setTranslationX(0f);
+            for (int i = 0; i < list.getChildCount(); i++) {
+                View child = list.getChildAt(i);
+                child.animate().cancel();
+                child.setAlpha(1f);
             }
         }
 
@@ -3768,11 +3846,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             // Dismiss the dropdown menus.
             dismissOverflow();
             dismissPowerOptions();
-            dismissRestartOptions();
             dismissUsers();
 
             // Update the list as the max number of items per row has probably changed.
-            mGlobalActionsLayout.updateList();
+            if (!dismissRestartOptions()) {
+                mGlobalActionsLayout.updateList();
+            }
         }
 
         private void onRotate(int from, int to) {
