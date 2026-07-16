@@ -358,7 +358,7 @@ private constructor(
         if (mView.context.displayId == DEFAULT_DISPLAY) {
             burnInProtectionController.setPhoneStatusBarView(null)
         }
-        systemIconsPopupController?.hidePopup()
+        systemIconsPopupController?.destroy()
         systemIconsPopupController = null
         tunerService.removeTunable(this)
         removeDarkReceivers()
