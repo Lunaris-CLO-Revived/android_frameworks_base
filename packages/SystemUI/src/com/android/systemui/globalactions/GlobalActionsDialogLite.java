@@ -121,7 +121,9 @@ import androidx.lifecycle.LifecycleRegistry;
 
 import com.android.axion.blur.AxBlurColors;
 import com.android.axion.blur.AxWindowBlurController;
+import com.android.systemui.globalactions.GlobalActionsComposeUI;
 import com.android.app.animation.Interpolators;
+import com.android.systemui.statusbar.BlurUtils;
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.colorextraction.ColorExtractor;
@@ -202,6 +204,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 
 import javax.inject.Inject;
+
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
 
 /**
  * Helper to show the global actions dialog.  Each item is an {@link Action} that may show depending
@@ -345,6 +350,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     @VisibleForTesting
     @Nullable
     ActionsDialogLiteDelegate mDelegate;
+    @Nullable
+    private GlobalActionsComposeUI mComposeDialog;
 
     private Action mSilentModeAction;
     private ToggleAction mAirplaneModeOn;
@@ -365,6 +372,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private int mDialogPressDelay = DIALOG_PRESS_DELAY; // ms
     private int mSmallestScreenWidthDp;
     private int mOrientation;
+    private final BlurUtils mBlurUtils;
     private int mGlobalActionDialogTimeout;
     /**
      * Latch used in testing to wait for the delegate to be dismissed. This will be unset after it
@@ -476,7 +484,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             @NonNull BroadcastSender broadcastSender,
             @ShadeDisplayAware @NonNull EmergencyAffordanceManager emergencyAffordanceManager,
             @ShadeDisplayAware @NonNull ScreenshotHelper screenshotHelper,
-            @NonNull ActionsDialogLiteDelegate.Factory delegateFactory) {
+            @NonNull ActionsDialogLiteDelegate.Factory delegateFactory,
+            @NonNull BlurUtils blurUtils) {
         mContext = context;
         mWindowManagerFuncs = windowManagerFuncs;
         mAudioManager = audioManager;
@@ -513,6 +522,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mPowerManager = powerManager;
         mPackageManager = packageManager;
         mDelegateFactory = delegateFactory;
+        mBlurUtils = blurUtils;
 
         mHandler = new Handler(mMainHandler.getLooper()) {
             public void handleMessage(@NonNull Message msg) {
@@ -534,6 +544,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                             }
                             mDelegate = null;
                         }
+                        if (mComposeDialog != null) {
+                            mComposeDialog.dismiss();
+                            mComposeDialog = null;
+                        }
                         if (mDismissLatchForTesting != null) {
                             mDismissLatchForTesting.countDown();
                             mDismissLatchForTesting = null;
@@ -541,7 +555,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                         break;
                     case MESSAGE_REFRESH:
                         refreshSilentMode();
-                        mAdapter.notifyDataSetChanged();
+                        if (mAdapter != null) {
+                            mAdapter.notifyDataSetChanged();
+                        }
                         break;
                 }
             }
@@ -624,14 +640,21 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             @Nullable Expandable expandable, int displayId) {
         mKeyguardShowing = keyguardShowing;
         mDeviceProvisioned = isDeviceProvisioned;
-        if (mDelegate != null && mDelegate.isShowing()) {
+        if ((mDelegate != null && mDelegate.isShowing())
+                || (mComposeDialog != null && mComposeDialog.isShowing())) {
             // In order to force global actions to hide on the same affordance press, we must
             // register a call to onGlobalActionsShown() first to prevent the default actions
             // menu from showing. This will be followed by a subsequent call to
             // onGlobalActionsHidden() on dismiss()
             mWindowManagerFuncs.onGlobalActionsShown();
-            mDelegate.dismiss();
-            mDelegate = null;
+            if (mDelegate != null) {
+                mDelegate.dismiss();
+                mDelegate = null;
+            }
+            if (mComposeDialog != null) {
+                mComposeDialog.dismiss();
+                mComposeDialog = null;
+            }
             if (mDismissLatchForTesting != null) {
                 mDismissLatchForTesting.countDown();
                 mDismissLatchForTesting = null;
@@ -655,7 +678,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     ) {
         mKeyguardShowing = keyguardShowing;
         mDeviceProvisioned = isDeviceProvisioned;
-        if (mDelegate == null || !mDelegate.isShowing()) {
+        boolean isShowing = (mDelegate != null && mDelegate.isShowing())
+                || (mComposeDialog != null && mComposeDialog.isShowing());
+        if (!isShowing) {
             handleShow(expandable, displayId);
         }
     }
@@ -668,9 +693,25 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mHandler.sendEmptyMessage(MESSAGE_DISMISS);
     }
 
+    @VisibleForTesting
+    protected boolean isComposeStyleEnabled() {
+        return Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.POWER_MENU_COMPOSE_STYLE,
+                1,
+                mUserTracker.getUserId()) == 1;
+    }
+
     private void handleShow(@Nullable Expandable expandable, int displayId) {
-        SystemUIDialog dialog = createDialog(displayId);
-        prepareDialog();
+        boolean composeStyle = isComposeStyleEnabled();
+        final Dialog dialog;
+        if (composeStyle) {
+            mComposeDialog = createComposeDialog(getContextForDisplay(displayId));
+            dialog = mComposeDialog;
+        } else {
+            dialog = createLegacyDialog(getContextForDisplay(displayId));
+            prepareDialog();
+        }
 
         WindowManager.LayoutParams attrs = dialog.getWindow().getAttributes();
         attrs.setTitle("GlobalActionsDialogLite");
@@ -683,8 +724,15 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         AxWindowBlurController.applyBlurBehind(dialog.getWindow(), mContext);
 
         mUserTracker.addCallback(mOnUserSwitched, mBackgroundExecutor);
-        mDelegate.show(expandable);
-        mWindowManagerFuncs.onGlobalActionsShown();
+        if (composeStyle) {
+            mComposeDialog.show();
+            mWindowManagerFuncs.onGlobalActionsShown();
+            mUiEventLogger.log(GlobalActionsEvent.GA_POWER_MENU_OPEN);
+            mInteractor.onShown();
+        } else {
+            mDelegate.show(expandable);
+            mWindowManagerFuncs.onGlobalActionsShown();
+        }
 
         rescheduleBurnInTimeout(mGlobalActionDialogTimeout);
     }
@@ -957,7 +1005,36 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      * @return A new dialog.
      */
     SystemUIDialog createDialog(int displayId) {
-        final Context context = getContextForDisplay(displayId);
+        return createLegacyDialog(getContextForDisplay(displayId));
+    }
+
+    private GlobalActionsComposeUI createComposeDialog(Context context) {
+        createActionItems();
+        List<Action> allActions = new ArrayList<>();
+        allActions.addAll(mItems);
+        allActions.addAll(mPowerItems);
+
+        return new GlobalActionsComposeUI(
+                context,
+                allActions,
+                mRestartItems,
+                (Function1<Action, Unit>) action -> {
+                    onComposeActionClick(action);
+                    return Unit.INSTANCE;
+                },
+                (Function1<Action, Boolean>) action -> onComposeActionLongClick(action),
+                (kotlin.jvm.functions.Function0<Unit>) () -> {
+                    rescheduleBurnInTimeout(mGlobalActionDialogTimeout);
+                    return Unit.INSTANCE;
+                },
+                (kotlin.jvm.functions.Function0<Unit>) () -> {
+                    onComposeDismissed();
+                    return Unit.INSTANCE;
+                },
+                mBlurUtils);
+    }
+
+    private SystemUIDialog createLegacyDialog(Context context) {
         initDialogItems();
 
         mDelegate = mDelegateFactory.create(
@@ -978,6 +1055,26 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         dialog.setOnShowListener(this);
 
         return dialog;
+    }
+
+    private void onComposeActionClick(Action action) {
+        if (action instanceof SilentModeTriStateAction) {
+            return;
+        }
+        action.onPress();
+    }
+
+    private boolean onComposeActionLongClick(Action action) {
+        if (action instanceof LongPressAction) {
+            return ((LongPressAction) action).onLongPress();
+        }
+        return false;
+    }
+
+    private void onComposeDismissed() {
+        DialogInterface dialog = mComposeDialog;
+        mComposeDialog = null;
+        onDismiss(dialog);
     }
 
     void rescheduleBurnInTimeout(int timeout) {
@@ -1324,7 +1421,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
     }
 
-    private final class RestartRecoveryAction extends SinglePressAction {
+    final class RestartRecoveryAction extends SinglePressAction {
         private RestartRecoveryAction() {
             super(com.android.systemui.res.R.drawable.ic_lock_restart_recovery,
                     com.android.systemui.res.R.string.global_action_restart_recovery);
@@ -1347,7 +1444,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
     }
 
-    private final class RestartBootloaderAction extends SinglePressAction {
+    final class RestartBootloaderAction extends SinglePressAction {
         private RestartBootloaderAction() {
             super(com.android.systemui.res.R.drawable.ic_lock_restart_bootloader,
                     com.android.systemui.res.R.string.global_action_restart_bootloader);
@@ -1370,7 +1467,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
     }
 
-    private final class RestartFastbootAction extends SinglePressAction {
+    final class RestartFastbootAction extends SinglePressAction {
         private RestartFastbootAction() {
             super(com.android.systemui.res.R.drawable.ic_lock_restart_fastboot,
                     com.android.systemui.res.R.string.global_action_restart_fastboot);
@@ -1415,7 +1512,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
     }
 
-    private final class RestartSystemUIAction extends SinglePressAction {
+    final class RestartSystemUIAction extends SinglePressAction {
         private RestartSystemUIAction() {
             super(com.android.systemui.res.R.drawable.ic_restart_systemui, com.android.systemui.res.R.string.global_action_restart_systemui);
         }
@@ -1983,6 +2080,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     public void onDismiss(DialogInterface dialog) {
         if (mDelegate != null && mDelegate.mCurrentDialog == dialog) {
             mDelegate = null;
+        }
+        if (mComposeDialog == dialog) {
+            mComposeDialog = null;
         }
         if (mDismissLatchForTesting != null) {
             mDismissLatchForTesting.countDown();
