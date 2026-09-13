@@ -531,12 +531,27 @@ constructor(
             }
 
             override fun onAuthenticationSucceeded(result: FaceManager.AuthenticationResult) {
+                if (!isFaceAuthResultValid(result)) {
+                    _isCurrentUserAuthenticated.value = false
+                    faceAuthLogger.ignoredFaceAuthTrigger(
+                        null,
+                        "face auth result is no longer valid",
+                    )
+                    onFaceAuthRequestCompleted()
+                    return
+                }
                 _isCurrentUserAuthenticated.value = result.userId == currentUserId
                 _authenticationStatus.value = SuccessFaceAuthenticationStatus(result)
                 faceAuthLogger.faceAuthSuccess(result)
                 onFaceAuthRequestCompleted()
             }
         }
+
+    private fun isFaceAuthResultValid(result: FaceManager.AuthenticationResult) =
+        _isAuthRunning.value &&
+            canRunFaceAuth.value &&
+            !cancellationInProgress.value &&
+            result.userId == currentUserId
 
     private fun handleFaceHardwareError() {
         if (retryCount < HAL_ERROR_RETRY_MAX) {
