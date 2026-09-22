@@ -68,6 +68,9 @@ public final class ProcessCachedOptimizerRecord {
      */
     @GuardedBy("mProcLock") private CachedAppOptimizer.CompactProfile mLastCompactProfile;
 
+    /** RSS after the last compaction that reclaimed anonymous memory, for delta throttling. */
+    @GuardedBy("mProcLock") private long[] mLastCompactRss;
+
     /**
      * This process has been scheduled for a memory compaction.
      */
@@ -178,9 +181,7 @@ public final class ProcessCachedOptimizerRecord {
     CachedAppOptimizer.CompactProfile getLastCompactProfile() {
         if (mLastCompactProfile == null) {
             // The first compaction won't have a previous one, so assign one to avoid crashing.
-// QTI_BEGIN: 2024-07-04: Core: CachedAppOptimizer: Initialize compactProfile and compactTime
-            mLastCompactProfile = CachedAppOptimizer.CompactProfile.FULL;
-// QTI_END: 2024-07-04: Core: CachedAppOptimizer: Initialize compactProfile and compactTime
+            mLastCompactProfile = CachedAppOptimizer.CompactProfile.NONE;
         }
 
         return mLastCompactProfile;
@@ -189,6 +190,16 @@ public final class ProcessCachedOptimizerRecord {
     @GuardedBy("mProcLock")
     void setLastCompactProfile(CachedAppOptimizer.CompactProfile lastCompactProfile) {
         mLastCompactProfile = lastCompactProfile;
+    }
+
+    @GuardedBy("mProcLock")
+    long[] getLastCompactRss() {
+        return mLastCompactRss;
+    }
+
+    @GuardedBy("mProcLock")
+    void setLastCompactRss(long[] lastCompactRss) {
+        mLastCompactRss = lastCompactRss;
     }
 
     @GuardedBy("mProcLock")
