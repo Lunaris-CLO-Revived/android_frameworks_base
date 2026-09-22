@@ -91,16 +91,9 @@ import com.android.systemui.statusbar.pipeline.shared.ui.view.SystemStatusIconsL
 import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.statusbar.policy.UserInfoController;
-<<<<<<< HEAD
-import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose;
-||||||| parent of 9460a756f85b (SystemUI: Adding statusbar dynamic bar)
-import com.android.systemui.statusbar.ui.binder.KeyguardStatusBarViewBinder;
-import com.android.systemui.statusbar.ui.viewmodel.KeyguardStatusBarViewModel;
-=======
-import com.android.systemui.statusbar.ui.binder.KeyguardStatusBarViewBinder;
-import com.android.systemui.statusbar.ui.viewmodel.KeyguardStatusBarViewModel;
 import com.android.systemui.axdynamicbar.ui.AxDynamicBarChipViewModel;
->>>>>>> 9460a756f85b (SystemUI: Adding statusbar dynamic bar)
+import com.android.systemui.statusbar.featurepods.popups.ui.binder.KeyguardDynamicIslandViewBinder;
+import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose;
 import com.android.systemui.tuner.TunerService;
 import com.android.systemui.user.ui.viewmodel.StatusBarUserChipViewModel;
 import com.android.systemui.util.ViewController;
@@ -180,6 +173,7 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
     private final KeyguardInteractor mKeyguardInteractor;
     private final TunerService mTunerService;
     private final AxDynamicBarChipViewModel mAxDynamicBarChipViewModel;
+    private final KeyguardDynamicIslandViewBinder mDynamicIslandViewBinder;
 
     @Nullable private ComposeView mBatteryComposeView;
     private ViewGroup mSystemIconsContainer;
@@ -400,16 +394,9 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
             OccludedToLockscreenTransitionViewModel occludedToLockscreenTransitionViewModel,
             DreamViewModel dreamViewModel,
             KeyguardInteractor keyguardInteractor,
-<<<<<<< HEAD
-            TunerService tunerService) {
-||||||| parent of 9460a756f85b (SystemUI: Adding statusbar dynamic bar)
-            TunerService tunerService
-    ) {
-=======
             TunerService tunerService,
-            AxDynamicBarChipViewModel axDynamicBarChipViewModel
-    ) {
->>>>>>> 9460a756f85b (SystemUI: Adding statusbar dynamic bar)
+            AxDynamicBarChipViewModel axDynamicBarChipViewModel,
+            KeyguardDynamicIslandViewBinder dynamicIslandViewBinder) {
         super(view);
         mCoroutineDispatcher = dispatcher;
         mContext = context;
@@ -442,6 +429,7 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
         mKeyguardInteractor = keyguardInteractor;
         mTunerService = tunerService;
         mAxDynamicBarChipViewModel = axDynamicBarChipViewModel;
+        mDynamicIslandViewBinder = dynamicIslandViewBinder;
 
         mFirstBypassAttempt = mKeyguardBypassController.getBypassEnabled();
         if (!SceneContainerFlag.isEnabled()) {
@@ -485,6 +473,7 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
     protected void onInit() {
         super.onInit();
         mCarrierTextController.init();
+        mDynamicIslandViewBinder.bind(mView);
     }
 
     @Override
