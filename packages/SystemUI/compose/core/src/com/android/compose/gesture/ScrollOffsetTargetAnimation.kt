@@ -103,7 +103,7 @@ suspend fun Animatable<Float, AnimationVector1D>.animateToScrollOffsetTarget(
     }
 }
 
-internal fun willDecayFasterThanAnimating(
+fun willDecayFasterThanAnimating(
     animationSpec: AnimationSpec<Float>,
     decayAnimationSpec: DecayAnimationSpec<Float>,
     initialOffset: Float,
