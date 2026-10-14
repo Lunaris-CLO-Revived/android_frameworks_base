@@ -113,10 +113,10 @@ constructor(
             clockSection,
             keyguardWeatherViewSection,
             keyguardSliceViewSection,
-            keyguardWidgetViewSection,
             infoWidgetsSection,
             keyguardClockStyleSection,
             aodStyleSection,
+            keyguardWidgetViewSection,
             defaultDeviceEntrySection,
             defaultEmergencyButtonSection,
             udfpsAccessibilityOverlaySection, // Add LAST: Intentionally has z-order above others
