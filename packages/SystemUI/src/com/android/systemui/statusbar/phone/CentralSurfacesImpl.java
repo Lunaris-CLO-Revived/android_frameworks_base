@@ -1358,9 +1358,12 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces,
     }
 
     protected QS createDefaultQSFragment() {
+        Class<? extends QS> klass = com.android.systemui.qs.flags.MistQsMode.isEnabled()
+                ? com.android.systemui.qs.composefragment.mist.MistQSFragmentCompose.class
+                : QSFragmentCompose.class;
         return mFragmentService
                 .getFragmentHostManager(getNotificationShadeWindowView())
-                .create(QSFragmentCompose.class);
+                .create(klass);
     }
 
     private void setUpPresenter() {
