@@ -84,8 +84,9 @@ import com.android.systemui.battery.BatteryMeterViewController
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysuiResTag
-import com.android.systemui.privacy.OngoingPrivacyChip
+import com.android.systemui.privacy.AbstractOngoingPrivacyChip
 import com.android.systemui.privacy.PrivacyItem
+import com.android.systemui.privacy.ui.view.ComposeOngoingPrivacyChip
 import com.android.systemui.qs.panels.shared.model.AxQsLayoutPadding
 import com.android.systemui.res.R
 import com.android.systemui.shade.ui.composable.LocalStatusIconContext
@@ -242,12 +243,12 @@ private fun AxStatusIcons(
 @Composable
 private fun AxPrivacyChip(
     privacyList: List<PrivacyItem>,
-    onClick: (OngoingPrivacyChip) -> Unit,
+    onClick: (AbstractOngoingPrivacyChip) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AndroidView(
         factory = { context ->
-            OngoingPrivacyChip(context, null).also { chip ->
+            ComposeOngoingPrivacyChip(context, null).also { chip ->
                 chip.privacyList = privacyList
                 chip.setOnClickListener { onClick(chip) }
             }
