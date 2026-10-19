@@ -49,6 +49,7 @@ fun SystemStatusIcons(
     systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
     tint: Color,
     modifier: Modifier = Modifier,
+    showMobileIcons: Boolean = true,
 ) {
     val context = LocalContext.current
     val viewModel =
@@ -59,7 +60,9 @@ fun SystemStatusIcons(
     CompositionLocalProvider(LocalContentColor provides tint) {
         EllipsizingRow(spacing = 6.dp, modifier = modifier.sysuiResTag("statusIcons")) {
             viewModel.iconViewModels
-                .filter { it.visible }
+                .filter {
+                    it.visible && (showMobileIcons || it !is SystemStatusIconViewModel.MobileIcons)
+                }
                 .forEach { iconViewModel ->
                     when (iconViewModel) {
                         is SystemStatusIconViewModel.Default ->
