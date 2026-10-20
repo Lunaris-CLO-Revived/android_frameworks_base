@@ -112,7 +112,6 @@ import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.core.StatusBarEventForwardingModernization
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.events.domain.interactor.SystemStatusEventAnimationInteractor
-import com.android.systemui.statusbar.featurepods.popups.ui.model.PopupChipId
 import com.android.systemui.statusbar.featurepods.popups.ui.compose.StatusBarDynamicIslandContainer
 import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore
@@ -663,9 +662,7 @@ private fun addStartSideComposable(
                     )
                 }
                 val chipsVisibilityModel = statusBarViewModel.ongoingActivityChips
-                val shouldHideLegacyScreenRecordChip =
-                    statusBarViewModel.dynamicIslandChips.any { it.chipId == PopupChipId.ScreenRecord }
-                if (chipsVisibilityModel.areChipsAllowed && !shouldHideLegacyScreenRecordChip) {
+                if (chipsVisibilityModel.areChipsAllowed) {
                     var overlapsIsland by remember { mutableStateOf(false) }
                     OngoingActivityChips(
                         chips = chipsVisibilityModel.chips,
