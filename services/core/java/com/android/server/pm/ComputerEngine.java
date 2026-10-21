@@ -1178,7 +1178,7 @@ public class ComputerEngine implements Computer {
 
     public final ApplicationInfo getApplicationInfo(String packageName,
             @PackageManager.ApplicationInfoFlagsBits long flags, int userId) {
-        if (QuickSwitchService.shouldHide(userId, packageName))
+        if (QuickSwitchService.shouldHide(Binder.getCallingUid(), userId, packageName))
             return null;
         if (isAppDetached(packageName, userId)) return null;
         if (shouldHideFromCaller(Binder.getCallingUid(), packageName, userId)) return null;
@@ -1195,7 +1195,7 @@ public class ComputerEngine implements Computer {
             @PackageManager.ApplicationInfoFlagsBits long flags,
             int filterCallingUid, int userId) {
         if (!mUserManager.exists(userId)) return null;
-        if (QuickSwitchService.shouldHide(userId, packageName))
+        if (QuickSwitchService.shouldHide(filterCallingUid, userId, packageName))
             return null;
         if (isAppDetached(packageName, userId)) return null;
         if (shouldHideFromCaller(filterCallingUid, packageName, userId)) return null;
@@ -1925,7 +1925,7 @@ public class ComputerEngine implements Computer {
 
     public final PackageInfo getPackageInfo(String packageName,
             @PackageManager.PackageInfoFlagsBits long flags, int userId) {
-        if (QuickSwitchService.shouldHide(userId, packageName))
+        if (QuickSwitchService.shouldHide(Binder.getCallingUid(), userId, packageName))
             return null;
         if (isAppDetached(packageName, userId)) return null;
         if (shouldHideFromCaller(Binder.getCallingUid(), packageName, userId)) return null;
@@ -1942,6 +1942,7 @@ public class ComputerEngine implements Computer {
     public final PackageInfo getPackageInfoInternal(String packageName, long versionCode,
             long flags, int filterCallingUid, int userId) {
         if (!mUserManager.exists(userId)) return null;
+        if (QuickSwitchService.shouldHide(filterCallingUid, userId, packageName)) return null;
         if (shouldHideFromCaller(filterCallingUid, packageName, userId)) return null;
         flags = updateFlagsForPackage(flags, userId);
         enforceCrossUserPermission(Binder.getCallingUid(), userId,
