@@ -28,16 +28,21 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardTouchHandlingViewModel
+import com.android.systemui.keyguard.ui.viewmodel.KeyguardTouchHandlingViewModel.Companion.LONG_PRESS_ADDITIONAL_DELAY_MS
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.plugins.keyguard.VRectF
 import com.android.systemui.res.R
@@ -56,64 +61,76 @@ fun LockscreenTouchHandling(
         stringResource(R.string.accessibility_action_open_communal_hub)
     val customizeLockscreenA11yActionLabel =
         stringResource(R.string.accessibility_action_customize_lock_screen)
+    val defaultViewConfiguration = LocalViewConfiguration.current
+    val longPressViewConfiguration =
+        remember(defaultViewConfiguration) {
+            object : ViewConfiguration by defaultViewConfiguration {
+                override val longPressTimeoutMillis =
+                    defaultViewConfiguration.longPressTimeoutMillis + LONG_PRESS_ADDITIONAL_DELAY_MS
+            }
+        }
 
-    Box(
-        modifier =
-            modifier
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        awaitFirstDown(pass = PointerEventPass.Initial)
-                        val press = waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                        if (press != null) {
-                            // Detect any tap on any composable on the initial pass but do not
-                            // consume to let child composables handle
-                            viewModel.onSceneClick(press.position.x, press.position.y)
+    CompositionLocalProvider(LocalViewConfiguration provides longPressViewConfiguration) {
+        Box(
+            modifier =
+                modifier
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(pass = PointerEventPass.Initial)
+                            val press = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                            if (press != null) {
+                                // Detect any tap on any composable on the initial pass but do not
+                                // consume to let child composables handle
+                                viewModel.onSceneClick(press.position.x, press.position.y)
+                            }
                         }
                     }
-                }
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = { viewModel.onClick(it.x, it.y) },
-                        onDoubleTap = { viewModel.onDoubleClick() },
-                        onLongPress = {
-                            if (viewModel.isLongPressHandlingEnabled) {
-                                viewModel.onLongPress()
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = { viewModel.onClick(it.x, it.y) },
+                            onDoubleTap = { viewModel.onDoubleClick() },
+                            onLongPress = {
+                                if (viewModel.isLongPressHandlingEnabled) {
+                                    viewModel.onLongPress()
+                                }
+                            },
+                        )
+                    }
+                    .pointerInput(settingsMenuBounds) {
+                        awaitEachGesture {
+                            val pointerInputChange = awaitFirstDown()
+                            if (!settingsMenuBounds.contains(pointerInputChange.position)) {
+                                viewModel.onTouchedOutside()
                             }
-                        },
-                    )
-                }
-                .pointerInput(settingsMenuBounds) {
-                    awaitEachGesture {
-                        val pointerInputChange = awaitFirstDown()
-                        if (!settingsMenuBounds.contains(pointerInputChange.position)) {
-                            viewModel.onTouchedOutside()
                         }
                     }
-                }
-                // Passing null for the indication removes the ripple effect.
-                .indication(interactionSource, null)
-                .semantics {
-                    val actions = mutableListOf<CustomAccessibilityAction>()
-                    if (viewModel.isLongPressHandlingEnabled) {
-                        actions.add(
-                            CustomAccessibilityAction(customizeLockscreenA11yActionLabel) {
-                                viewModel.openKeyguardSettingsPopupMenu()
-                                true
-                            }
-                        )
-                    }
+                    // Passing null for the indication removes the ripple effect.
+                    .indication(interactionSource, null)
+                    .semantics {
+                        val actions = mutableListOf<CustomAccessibilityAction>()
+                        if (viewModel.isLongPressHandlingEnabled) {
+                            actions.add(
+                                CustomAccessibilityAction(customizeLockscreenA11yActionLabel) {
+                                    viewModel.openKeyguardSettingsPopupMenu()
+                                    true
+                                }
+                            )
+                        }
 
-                    if (viewModel.isCommunalAvailable) {
-                        actions.add(
-                            CustomAccessibilityAction(openCommunalHubA11yActionLabel) {
-                                viewModel.goToCommunalSceneViaA11yInteraction()
-                                true
-                            }
-                        )
+                        if (viewModel.isCommunalAvailable) {
+                            actions.add(
+                                CustomAccessibilityAction(openCommunalHubA11yActionLabel) {
+                                    viewModel.goToCommunalSceneViaA11yInteraction()
+                                    true
+                                }
+                            )
+                        }
+                        customActions = actions
                     }
-                    customActions = actions
-                }
-    ) {
-        content(setSettingsMenuBounds)
+        ) {
+            CompositionLocalProvider(LocalViewConfiguration provides defaultViewConfiguration) {
+                content(setSettingsMenuBounds)
+            }
+        }
     }
 }

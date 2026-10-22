@@ -18,12 +18,14 @@
 package com.android.systemui.keyguard.ui.binder
 
 import android.view.View
+import android.view.ViewConfiguration
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.common.ui.view.TouchHandlingView
 import com.android.systemui.deviceentry.ui.view.UdfpsAccessibilityOverlayOverlappingTouchHandlingView
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardTouchHandlingViewModel
+import com.android.systemui.keyguard.ui.viewmodel.KeyguardTouchHandlingViewModel.Companion.LONG_PRESS_ADDITIONAL_DELAY_MS
 import com.android.systemui.lifecycle.WindowLifecycleState
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.setSnapshotBinding
@@ -51,6 +53,9 @@ object KeyguardTouchViewBinder {
         onSingleTap: (x: Int, y: Int) -> Unit,
         falsingManager: FalsingManager,
     ) {
+        view.longPressDuration = {
+            ViewConfiguration.getLongPressTimeout().toLong() + LONG_PRESS_ADDITIONAL_DELAY_MS
+        }
 
         view.repeatWhenAttached {
             val isLongPressHandlingEnabled = MutableStateFlow(false)
