@@ -131,6 +131,7 @@ constructor(
             maxWidth = 800.dp,
             containerColorProvider = { MaterialTheme.colorScheme.surface },
             useAxBlur = true,
+            surfaceColor = { com.android.axion.blur.AxBlurSurfaceDefaults.surfaceColor() },
         )
     }
 }

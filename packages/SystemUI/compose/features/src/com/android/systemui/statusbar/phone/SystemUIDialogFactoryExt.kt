@@ -147,7 +147,8 @@ fun SystemUIDialogFactory.createBottomSheet(
     // TODO(b/337205027): remove maxWidth parameter when aligned to M3 spec
     maxWidth: Dp = Dp.Unspecified,
     containerColorProvider: @Composable () -> Color = { MaterialTheme.colorScheme.surfaceContainer },
-    useAxBlur: Boolean = false,
+    useAxBlur: Boolean = true,
+    surfaceColor: @Composable () -> Color = containerColorProvider,
 ): ComponentSystemUIDialog {
     return create(
         context = context,
@@ -243,6 +244,7 @@ fun SystemUIDialogFactory.createBottomSheet(
                         null
                     }
                 val shape = RoundedCornerShape(topStart = radius, topEnd = radius)
+                val backgroundColor = surfaceColor()
                 val surfaceModifier =
                     Modifier.bottomSheetPaddings()
                         // consume input so it doesn't get to the parent Composable
@@ -271,7 +273,7 @@ fun SystemUIDialogFactory.createBottomSheet(
                                 LocalAndroidColorScheme.current.surfaceEffect0Fallback
                             }
                         } else {
-                            containerColorProvider()
+                            backgroundColor
                         },
                 ) {
                     Box {
@@ -280,6 +282,7 @@ fun SystemUIDialogFactory.createBottomSheet(
                                 modifier = Modifier.matchParentSize(),
                                 shape = shape,
                                 cornerRadius = radius,
+                                surfaceColor = backgroundColor,
                             )
                         }
                         Box(
