@@ -814,6 +814,7 @@ private fun ContentScope.CardForegroundContent(
                         viewModel.actionButtonLayout == MediaCardActionButtonLayout.WithPlayPause
                     Navigation(
                         viewModel = viewModel.navigation,
+                        artwork = viewModel.background,
                         isSeekBarVisible = true,
                         isLeftActionVisible = areActionsVisible,
                         isRightActionVisible = areActionsVisible,
@@ -850,6 +851,7 @@ private fun ContentScope.CardForegroundContent(
                         viewModel.actionButtonLayout == MediaCardActionButtonLayout.WithPlayPause
                     Navigation(
                         viewModel = viewModel.navigation,
+                        artwork = viewModel.background,
                         isSeekBarVisible = false,
                         isLeftActionVisible = false,
                         isRightActionVisible = areActionsVisible,
@@ -1010,6 +1012,7 @@ private fun CardBackground(
 @Composable
 private fun ContentScope.Navigation(
     viewModel: MediaNavigationViewModel,
+    artwork: Icon?,
     isSeekBarVisible: Boolean,
     isLeftActionVisible: Boolean,
     isRightActionVisible: Boolean,
@@ -1066,6 +1069,7 @@ private fun ContentScope.Navigation(
                                     viewModel.onScrubFinished?.invoke(delta, true)
                                 },
                                 style = viewModel.seekBarStyle,
+                                artwork = (artwork as? Icon.Loaded)?.drawable,
                                 isPlaying = viewModel.isPlaying,
                                 isScrubbing = viewModel.isScrubbing,
                                 enabled = viewModel.onScrubChange != null,
