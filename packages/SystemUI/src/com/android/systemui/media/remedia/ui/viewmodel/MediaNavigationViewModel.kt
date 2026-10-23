@@ -63,6 +63,7 @@ sealed interface MediaNavigationViewModel {
         val durationText: String,
         /** User-facing string for the media progress time */
         val progressText: String,
+        val useWaveform: Boolean = false,
     ) : MediaNavigationViewModel
 
     /** The seek bar should be hidden. */

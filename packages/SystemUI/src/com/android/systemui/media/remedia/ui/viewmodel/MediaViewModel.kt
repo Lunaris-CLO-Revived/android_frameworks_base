@@ -20,6 +20,7 @@ import android.content.Context
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
+import android.provider.Settings
 import android.text.format.DateUtils
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.res.R
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -58,9 +60,17 @@ constructor(
     private val falsingSystem: MediaFalsingSystem,
     val mediaLogger: MediaLogger,
     val mediaUiEventLogger: MediaUiEventLogger,
+    systemSettingsRepository: SystemSettingsRepository,
     @Assisted private val context: Context,
     @Assisted private val carouselVisibility: MediaCarouselVisibility,
 ) : HydratedActivatable() {
+    private val useWaveformSeekBar by
+        systemSettingsRepository
+            .boolSetting(
+                Settings.System.MEDIA_WAVEFORM_SEEKBAR,
+                defaultValue = false,
+            )
+            .hydratedStateOf(traceName = "useWaveformSeekBar", initialValue = false)
 
     /** Whether the user is actively moving the thumb of the seek bar. */
     private var isScrubbing: Boolean by mutableStateOf(false)
@@ -167,6 +177,7 @@ constructor(
                                         session.state != MediaSessionState.Paused &&
                                             !isCurrentSessionAndScrubbing,
                                     isScrubbing = isCurrentSessionAndScrubbing,
+                                    useWaveform = useWaveformSeekBar,
                                     onScrubChange =
                                         if (session.canBeScrubbed) onScrubChange else null,
                                     onScrubFinished =
