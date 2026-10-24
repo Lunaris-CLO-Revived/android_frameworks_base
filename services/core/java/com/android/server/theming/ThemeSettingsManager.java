@@ -53,6 +53,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.json.JSONObject;
+
+import java.util.Iterator;
+import java.util.Set;
+
 /**
  * Manages the loading, saving, and caching of theme settings.
  * This class handles the persistence of theme settings to and from the system settings,
@@ -485,6 +490,10 @@ public class ThemeSettingsManager {
                 Color secondary = palettes.size() > 1 ? palettes.get(1) : primary;
                 putSetting(json, OVERLAY_CATEGORY_ACCENT_COLOR, secondary);
             }
+
+            // Clear Monet custom palette/seed indices when standard theme settings are written.
+            json.remove("_monet_palette_index");
+            json.remove("_monet_seed_index");
 
             return json.toString();
         } catch (JSONException e) {
