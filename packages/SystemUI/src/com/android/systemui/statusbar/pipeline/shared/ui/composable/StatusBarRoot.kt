@@ -323,16 +323,16 @@ fun StatusBarRoot(
 
                 // Add a composable container for `StatusBarPopupChip`s.
                 val centeredArea =
-                    phoneStatusBarView.requireViewById<AlphaOptimizedLinearLayout>(
+                    phoneStatusBarView.requireViewById<FrameLayout>(
                         R.id.centered_area
                     )
 
                 val composeView =
                     ComposeView(context).apply {
                         layoutParams =
-                            LinearLayout.LayoutParams(
-                                LinearLayout.LayoutParams.WRAP_CONTENT,
-                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                            FrameLayout.LayoutParams(
+                                FrameLayout.LayoutParams.MATCH_PARENT,
+                                FrameLayout.LayoutParams.WRAP_CONTENT,
                             ).apply { gravity = Gravity.CENTER }
 
                         setViewCompositionStrategy(
