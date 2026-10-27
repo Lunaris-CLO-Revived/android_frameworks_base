@@ -1302,6 +1302,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
         updateBackgroundClipping();
         updateBaseRoundness();
+        updateCosTileBackground();
         updateAxBlurEnabled();
     }
 
@@ -1428,6 +1429,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mIsBlurSupported) {
             updateColors();
         }
+        updateCosTileBackground();
         setChronometerRunning(mLastChronometerRunning);
         if (isAboveShelf() != wasAboveShelf) {
             mAboveShelfChangedListener.onAboveShelfStateChanged(!wasAboveShelf);
@@ -2013,6 +2015,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mIsBlurSupported) {
             updateColors();
         }
+        updateCosTileBackground();
     }
 
     public void setHeadsUpAnimatingAwayListener(Consumer<Boolean> listener) {
@@ -4963,6 +4966,12 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     /** Whether this notification is currently used to animate a launch. */
     public boolean isLaunchAnimationRunning() {
         return mLaunchAnimationRunning;
+    }
+
+    @Override
+    protected boolean usesCosTileBackground() {
+        return super.usesCosTileBackground()
+                && !(isChildInGroup() && !mNotificationParent.usesCosTileBackground());
     }
 
     @Override
