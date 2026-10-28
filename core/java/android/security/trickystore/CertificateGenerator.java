@@ -25,9 +25,7 @@ import com.android.internal.org.bouncycastle.asn1.x509.KeyUsage;
 import com.android.internal.org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import com.android.internal.org.bouncycastle.cert.X509CertificateHolder;
 import com.android.internal.org.bouncycastle.cert.X509v3CertificateBuilder;
-import com.android.internal.org.bouncycastle.jce.provider.BouncyCastleProvider;
 import com.android.internal.org.bouncycastle.operator.ContentSigner;
-import com.android.internal.org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigInteger;
@@ -133,9 +131,18 @@ public final class CertificateGenerator {
             return null;
         }
 
+        if (keyPair == null || keyPair.getPublic() == null
+                || (params.algorithm != 3 && params.algorithm != 1)) {
+            Log.e(TAG, "Invalid key pair or unsupported requested algorithm");
+            return null;
+        }
         KeyBoxManager keyboxManager = TrickyStoreService.getInstance().getKeyBoxManager();
         String algorithm = params.algorithm == 3 ? "EC" : "RSA";
-        KeyBoxManager.KeyBox keybox = keyboxManager.getKeybox(algorithm);
+        if (!algorithm.equalsIgnoreCase(keyPair.getPublic().getAlgorithm())) {
+            Log.e(TAG, "Requested algorithm differs from generated key material");
+            return null;
+        }
+        KeyBoxManager.KeyBox keybox = keyboxManager.getSigningKeybox(algorithm);
         
         if (keybox == null) {
             Log.e(TAG, "No keybox found for algorithm: " + algorithm);
@@ -195,17 +202,16 @@ public final class CertificateGenerator {
         }
         builder.addExtension(buildAttestExtension(params, securityLevel, uid));
 
-        String sigAlg = params.algorithm == 3 ? "SHA256withECDSA" : "SHA256withRSA";
-        JcaContentSignerBuilder signerBuilder = new JcaContentSignerBuilder(sigAlg);
-        if (params.algorithm == 3) {
-            signerBuilder.setProvider(new BouncyCastleProvider());
-        }
-        ContentSigner signer = signerBuilder.build(keybox.keyPair.getPrivate());
+        boolean ecSigner = "EC".equalsIgnoreCase(keybox.keyPair.getPrivate().getAlgorithm());
+        String sigAlg = ecSigner ? "SHA256withECDSA" : "SHA256withRSA";
+        ContentSigner signer = CertificateHacker.createBCSigner(sigAlg, keybox.keyPair.getPrivate());
 
         X509CertificateHolder holder = builder.build(signer);
         CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
-        return (X509Certificate) certFactory.generateCertificate(
+        X509Certificate result = (X509Certificate) certFactory.generateCertificate(
             new ByteArrayInputStream(holder.getEncoded()));
+        result.verify(((X509Certificate) keybox.certificates.get(0)).getPublicKey());
+        return result;
     }
 
     private static Extension buildAttestExtension(KeyGenParameters params, int securityLevel, int uid) {
@@ -342,8 +348,11 @@ public final class CertificateGenerator {
 
     private static DEROctetString createApplicationId(int uid) throws Throwable {
         Context context = ActivityThread.currentApplication();
+        if (context == null && ActivityThread.currentActivityThread() != null) {
+            context = ActivityThread.currentActivityThread().getSystemContext();
+        }
         if (context == null) {
-            throw new IllegalStateException("createApplicationId: context not available from ActivityThread!");
+            throw new IllegalStateException("createApplicationId: no application or system context");
         }
 
         PackageManager pm = context.getPackageManager();

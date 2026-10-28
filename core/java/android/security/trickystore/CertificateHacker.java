@@ -1,5 +1,6 @@
 package android.security.trickystore;
 
+import android.hardware.security.keymint.SecurityLevel;
 import android.security.pif.PlayIntegritySpoofService;
 import android.util.Log;
 
@@ -9,13 +10,16 @@ import com.android.internal.org.bouncycastle.asn1.ASN1EncodableVector;
 import com.android.internal.org.bouncycastle.asn1.ASN1Enumerated;
 import com.android.internal.org.bouncycastle.asn1.ASN1Integer;
 import com.android.internal.org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import com.android.internal.org.bouncycastle.asn1.ASN1OctetString;
 import com.android.internal.org.bouncycastle.asn1.ASN1Sequence;
 import com.android.internal.org.bouncycastle.asn1.ASN1TaggedObject;
 import com.android.internal.org.bouncycastle.asn1.DEROctetString;
 import com.android.internal.org.bouncycastle.asn1.DERSequence;
 import com.android.internal.org.bouncycastle.asn1.DERTaggedObject;
 import com.android.internal.org.bouncycastle.asn1.x509.AlgorithmIdentifier;
+import com.android.internal.org.bouncycastle.asn1.x509.AuthorityKeyIdentifier;
 import com.android.internal.org.bouncycastle.asn1.x509.Extension;
+import com.android.internal.org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
 import com.android.internal.org.bouncycastle.cert.X509CertificateHolder;
 import com.android.internal.org.bouncycastle.cert.X509v3CertificateBuilder;
 import com.android.internal.org.bouncycastle.crypto.digests.SHA256Digest;
@@ -85,6 +89,14 @@ public final class CertificateHacker {
             X509CertificateHolder leafHolder = new X509CertificateHolder(leaf.getEncoded());
             Extension extension = leafHolder.getExtension(CertificateGenerator.ATTESTATION_OID);
             ASN1Sequence sequence = ASN1Sequence.getInstance(extension.getExtnValue().getOctets());
+            if (sequence.size() != 8) {
+                Log.w(TAG, "Unexpected attestation KeyDescription length");
+                return chain;
+            }
+            if (ASN1Enumerated.getInstance(sequence.getObjectAt(3)).intValueExact()
+                    == SecurityLevel.STRONGBOX) {
+                return chain;
+            }
             ASN1Encodable[] encodables = sequence.toArray();
             ASN1Sequence teeEnforced = (ASN1Sequence) encodables[7];
 
@@ -113,10 +125,14 @@ public final class CertificateHacker {
 
             String algorithm = leaf.getPublicKey().getAlgorithm();
             KeyBoxManager keyboxManager = TrickyStoreService.getInstance().getKeyBoxManager();
-            KeyBoxManager.KeyBox keybox = keyboxManager.getKeybox(algorithm);
+            KeyBoxManager.KeyBox keybox = keyboxManager.getSigningKeybox(algorithm);
 
             if (keybox == null) {
                 Log.e(TAG, "No keybox for algorithm: " + algorithm);
+                return chain;
+            }
+
+            if (isSignedByKeybox(chain, leaf, keybox)) {
                 return chain;
             }
 
@@ -133,7 +149,9 @@ public final class CertificateHacker {
                 leafHolder.getSubjectPublicKeyInfo()
             );
 
-            ContentSigner signer = createBCSigner(leaf.getSigAlgName(), keybox.keyPair.getPrivate());
+            String signatureAlgorithm = "EC".equalsIgnoreCase(keybox.keyPair.getPrivate().getAlgorithm())
+                    ? "SHA256withECDSA" : "SHA256withRSA";
+            ContentSigner signer = createBCSigner(signatureAlgorithm, keybox.keyPair.getPrivate());
 
             Extension hackedExtension = hackAttestExtension(
                 originalRootOfTrust, vector, encodables, attestationIdOverrides, packages);
@@ -144,6 +162,15 @@ public final class CertificateHacker {
                 String oidString = oid.toString();
                 if (oidString.equals(CertificateGenerator.ATTESTATION_OID.getId())) {
                     builder.addExtension(hackedExtension);
+                } else if (oidString.equals(Extension.authorityKeyIdentifier.getId())) {
+                    Extension subjectKeyId = issuerHolder.getExtension(Extension.subjectKeyIdentifier);
+                    byte[] issuerKeyId = subjectKeyId != null
+                            ? SubjectKeyIdentifier.getInstance(subjectKeyId.getParsedValue()).getKeyIdentifier()
+                            : MessageDigest.getInstance("SHA-1").digest(
+                                    issuerHolder.getSubjectPublicKeyInfo().getPublicKeyData().getBytes());
+                    builder.addExtension(Extension.authorityKeyIdentifier,
+                            leafHolder.getExtension(Extension.authorityKeyIdentifier).isCritical(),
+                            new AuthorityKeyIdentifier(issuerKeyId));
                 } else {
                     builder.addExtension(leafHolder.getExtension(
                         new ASN1ObjectIdentifier(oidString)));
@@ -154,6 +181,8 @@ public final class CertificateHacker {
             X509Certificate hackedLeaf = (X509Certificate) certFactory.generateCertificate(
                 new ByteArrayInputStream(builtHolder.getEncoded()));
 
+            // Confirm that the issuer material actually verifies the new certificate.
+            hackedLeaf.verify(((X509Certificate) keybox.certificates.get(0)).getPublicKey());
             List<Certificate> result = new ArrayList<>();
             result.add(hackedLeaf);
             result.addAll(certificates);
@@ -164,7 +193,24 @@ public final class CertificateHacker {
         }
     }
 
-    private static ContentSigner createBCSigner(String algorithm, PrivateKey privateKey) throws Exception {
+    private static boolean isSignedByKeybox(Certificate[] chain, X509Certificate leaf,
+            KeyBoxManager.KeyBox keybox) {
+        if (chain.length != keybox.certificates.size() + 1) return false;
+        try {
+            for (int i = 0; i < keybox.certificates.size(); i++) {
+                if (!java.util.Arrays.equals(chain[i + 1].getEncoded(),
+                        keybox.certificates.get(i).getEncoded())) return false;
+            }
+            X509Certificate issuer = (X509Certificate) keybox.certificates.get(0);
+            if (!leaf.getIssuerX500Principal().equals(issuer.getSubjectX500Principal())) return false;
+            leaf.verify(issuer.getPublicKey());
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    static ContentSigner createBCSigner(String algorithm, PrivateKey privateKey) throws Exception {
         AlgorithmIdentifier sigAlgId = new DefaultSignatureAlgorithmIdentifierFinder().find(algorithm);
         
         if (privateKey instanceof BCECPrivateKey) {
@@ -324,32 +370,22 @@ public final class CertificateHacker {
             Map<Integer, byte[]> attestationIdOverrides,
             String[] packages) throws Exception {
 
-        byte[] bootKey = AttestationUtils.getBootKey();
-        byte[] bootHash = AttestationUtils.getBootHash();
+        byte[] bootKey = rootOfTrustOctet(originalRootOfTrust, 0);
+        if (bootKey == null) bootKey = AttestationUtils.getBootKey();
 
-        if (bootHash == null && originalRootOfTrust instanceof ASN1Sequence) {
-            try {
-                ASN1Sequence rot = (ASN1Sequence) originalRootOfTrust;
-                ASN1Encodable hashElement = rot.getObjectAt(3);
-                if (hashElement instanceof DEROctetString) {
-                    bootHash = ((DEROctetString) hashElement).getOctets();
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "Failed to extract boot hash from original", e);
-            }
+        // Keep the three-element RootOfTrust used by older Keymaster versions.
+        boolean hasBootHash = !(originalRootOfTrust instanceof ASN1Sequence)
+                || ((ASN1Sequence) originalRootOfTrust).size() >= 4;
+        ASN1EncodableVector rot = new ASN1EncodableVector();
+        rot.add(new DEROctetString(bootKey));
+        rot.add(ASN1Boolean.TRUE);
+        rot.add(new ASN1Enumerated(0));
+        if (hasBootHash) {
+            byte[] bootHash = rootOfTrustOctet(originalRootOfTrust, 3);
+            if (bootHash == null) bootHash = AttestationUtils.getBootHash();
+            rot.add(new DEROctetString(bootHash));
         }
-
-        if (bootHash == null) {
-            bootHash = AttestationUtils.getBootHash();
-        }
-
-        ASN1Encodable[] rootOfTrustElements = new ASN1Encodable[] {
-            new DEROctetString(bootKey),
-            ASN1Boolean.TRUE,
-            new ASN1Enumerated(0),
-            new DEROctetString(bootHash)
-        };
-        DERSequence hackedRootOfTrust = new DERSequence(rootOfTrustElements);
+        DERSequence hackedRootOfTrust = new DERSequence(rot);
 
         // Collect everything by tag so the list is emitted in ascending tag order,
         // like real KeyMint output.
@@ -388,6 +424,17 @@ public final class CertificateHacker {
         DEROctetString hackedOctets = new DEROctetString(hackedSequence);
 
         return new Extension(CertificateGenerator.ATTESTATION_OID, false, hackedOctets);
+    }
+
+    private static byte[] rootOfTrustOctet(ASN1Encodable rootOfTrust, int index) {
+        try {
+            ASN1Sequence sequence = ASN1Sequence.getInstance(rootOfTrust);
+            if (sequence == null || sequence.size() <= index) return null;
+            byte[] value = ASN1OctetString.getInstance(sequence.getObjectAt(index)).getOctets();
+            return value.length == 0 ? null : value;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public static void storeLeafAlgorithm(String alias, int uid, String algorithm) {
