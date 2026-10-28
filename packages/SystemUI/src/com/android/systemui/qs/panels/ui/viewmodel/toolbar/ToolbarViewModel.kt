@@ -28,6 +28,7 @@ import com.android.systemui.classifier.domain.interactor.runIfNotFalseTap
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.globalactions.GlobalActionsDialogLite
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.footer.domain.interactor.FooterActionsInteractor
 import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsButtonViewModel
 import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsButtonViewModel.PowerActionViewModel
@@ -66,6 +67,7 @@ constructor(
     private val falsingInteractor: FalsingInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val hsum: HeadlessSystemUserMode,
+    private val activityStarter: ActivityStarter,
     @ShadeDisplayAware appContext: Context,
     @Main private val mainDispatcher: CoroutineDispatcher,
 ) : HydratedActivatable() {
@@ -80,6 +82,9 @@ constructor(
                 onClick = onPowerMenuToggleButtonClicked,
                 isSelected = isInlinePowerMenuVisible,
             )
+
+    val foregroundServicesCount: Int by
+        footerActionsInteractor.foregroundServicesCount.hydratedStateOf(initialValue = 0)
 
     val userSwitcherViewModel: FooterActionsButtonViewModel? by
         userSwitcherViewModel(qsThemedContext, footerActionsInteractor, ::onUserSwitcherClicked)
@@ -180,6 +185,19 @@ constructor(
 
     private fun onUserSwitcherClicked(expandable: Expandable) {
         falsingInteractor.runIfNotFalseTap { footerActionsInteractor.showUserSwitcher(expandable) }
+    }
+
+    fun onForegroundServicesButtonClicked(expandable: Expandable) {
+        falsingInteractor.runIfNotFalseTap {
+            activityStarter.dismissKeyguardThenExecute(
+                {
+                    footerActionsInteractor.showForegroundServicesDialog(expandable)
+                    false
+                },
+                null,
+                true,
+            )
+        }
     }
 
     private fun onSettingsButtonClicked(expandable: Expandable) {
