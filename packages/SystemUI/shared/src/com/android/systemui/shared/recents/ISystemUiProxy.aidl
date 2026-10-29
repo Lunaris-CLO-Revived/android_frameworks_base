@@ -212,5 +212,7 @@ interface ISystemUiProxy {
      */
     oneway void onSleepEvent(in MotionEvent event) = 63;
 
-    // Next id = 64
+    Rect getLunarisBarTarget(String packageName, int userId, int displayId, int rotation) = 64;
+
+    // Next id = 65
 }

@@ -529,6 +529,13 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
             });
         }
 
+        @Override
+        public Rect getLunarisBarTarget(String packageName, int userId, int displayId, int rotation) {
+            return verifyCallerAndClearCallingIdentity("getLunarisBarTarget", () ->
+                    com.android.systemui.statusbar.featurepods.popups.data.repository
+                            .LunarisBarTransitionState.getTarget(
+                                    packageName, userId, displayId, rotation));
+        }
         private boolean verifyCaller(String reason) {
             final int callerId = Binder.getCallingUserHandle().getIdentifier();
             if (callerId != mCurrentBoundedUserId || mLauncherProxy == null) {
