@@ -35,5 +35,6 @@ interface IFontManager {
 
     int updateFontFallbacks(in List<FontUpdateRequest> fallbackRequests);
 
+    @EnforcePermission("UPDATE_FONTS")
     void clearUpdates();
 }
