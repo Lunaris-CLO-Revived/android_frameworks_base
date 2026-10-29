@@ -94,6 +94,8 @@ class SystemGesturesPointerEventListener implements PointerEventListener {
 // QTI_BEGIN: 2019-01-29: Core: Revert "Temporarily revert am, wm, and policy servers to upstream QP1A.181202.001"
     private boolean mScrollFired;
 // QTI_END: 2019-01-29: Core: Revert "Temporarily revert am, wm, and policy servers to upstream QP1A.181202.001"
+    private int mScrollBoostDurationMs;
+    private long mNextScrollBoostTime;
 
     SystemGesturesPointerEventListener(Context context, Handler handler, Callbacks callbacks) {
         mContext = checkNull("context", context);
@@ -110,6 +112,8 @@ class SystemGesturesPointerEventListener implements PointerEventListener {
 
     void onConfigurationChanged() {
         final Resources r = mContext.getResources();
+        mScrollBoostDurationMs = r.getInteger(
+                com.android.internal.R.integer.config_scrollBoostDurationMillis);
         final int startThreshold = r.getDimensionPixelSize(
                 com.android.internal.R.dimen.system_gestures_start_threshold);
         mSwipeStartThreshold.set(startThreshold, startThreshold, startThreshold,
@@ -192,6 +196,7 @@ class SystemGesturesPointerEventListener implements PointerEventListener {
 // QTI_BEGIN: 2019-01-29: Core: Revert "Temporarily revert am, wm, and policy servers to upstream QP1A.181202.001"
                 mScrollFired = false;
 // QTI_END: 2019-01-29: Core: Revert "Temporarily revert am, wm, and policy servers to upstream QP1A.181202.001"
+                mNextScrollBoostTime = 0;
                 mDownPointers = 0;
                 captureDown(event, 0);
                 if (mMouseHoveringAtLeft) {
@@ -303,6 +308,7 @@ class SystemGesturesPointerEventListener implements PointerEventListener {
                     mCallbacks.onScroll(false);
                 mScrollFired = false;
 // QTI_END: 2019-01-29: Core: Revert "Temporarily revert am, wm, and policy servers to upstream QP1A.181202.001"
+                mNextScrollBoostTime = 0;
                 mCallbacks.onUpOrCancel();
                 break;
             default:
@@ -465,7 +471,6 @@ class SystemGesturesPointerEventListener implements PointerEventListener {
 // QTI_END: 2019-01-29: Core: Revert "Temporarily revert am, wm, and policy servers to upstream QP1A.181202.001"
             else
                 mCallbacks.onHorizontalFling(duration);
-
             mLastFlingTime = now;
             mCallbacks.onFling(duration);
             return true;
@@ -474,12 +479,17 @@ class SystemGesturesPointerEventListener implements PointerEventListener {
 
         @Override
         public boolean onScroll(MotionEvent e1, MotionEvent e2,
-                                   float distanceX, float distanceY) {
-           if (!mScrollFired) {
-               mCallbacks.onScroll(true);
-               mScrollFired = true;
-           }
-           return true;
+                float distanceX, float distanceY) {
+            if (!mScrollFired) {
+                mCallbacks.onScroll(true);
+                mScrollFired = true;
+            }
+            final long now = SystemClock.uptimeMillis();
+            if (mScrollBoostDurationMs > 0 && now >= mNextScrollBoostTime) {
+                mCallbacks.onScroll(mScrollBoostDurationMs);
+                mNextScrollBoostTime = now + Math.max(1, mScrollBoostDurationMs / 2);
+            }
+            return true;
         }
 // QTI_END: 2019-01-29: Core: Revert "Temporarily revert am, wm, and policy servers to upstream QP1A.181202.001"
     }
@@ -497,6 +507,7 @@ class SystemGesturesPointerEventListener implements PointerEventListener {
 // QTI_BEGIN: 2019-01-29: Core: Revert "Temporarily revert am, wm, and policy servers to upstream QP1A.181202.001"
         void onScroll(boolean started);
 // QTI_END: 2019-01-29: Core: Revert "Temporarily revert am, wm, and policy servers to upstream QP1A.181202.001"
+        void onScroll(int durationMs);
         void onDown();
         void onUpOrCancel();
         void onMouseHoverAtLeft();
