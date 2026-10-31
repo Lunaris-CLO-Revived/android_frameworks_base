@@ -58,9 +58,12 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenEl
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
 import com.android.systemui.plugins.keyguard.ui.composable.elements.MovableLockscreenElement
 import com.android.systemui.res.R
+import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.R as sharedR
+import com.android.systemui.smartspace.LockscreenSmartspaceExtrasController
 import com.android.systemui.statusbar.lockscreen.LockscreenSmartspaceController
+import com.google.android.systemui.smartspace.BcSmartspaceView
 import javax.inject.Inject
 
 @SysUISingleton
@@ -69,6 +72,7 @@ class SmartspaceElementProvider
 constructor(
     @ShadeDisplayAware private val context: Context,
     private val smartspaceController: LockscreenSmartspaceController,
+    private val smartspaceExtrasController: LockscreenSmartspaceExtrasController,
     private val keyguardUnlockAnimationController: KeyguardUnlockAnimationController,
     private val keyguardSmartspaceViewModel: KeyguardSmartspaceViewModel,
 ) : LockscreenElementProvider {
@@ -181,11 +185,37 @@ constructor(
         override val context = this@SmartspaceElementProvider.context
         override val source = ElementSource.STANDARD
 
-        private val view: View by lazy { smartspaceController.buildAndConnectView(context)!! }
+        private val view: View by lazy {
+            smartspaceController.buildAndConnectView(context)!!.also {
+                if (it is BcSmartspaceView) {
+                    smartspaceExtrasController.attachToSmartspace(it)
+                }
+            }
+        }
 
         @Composable
         override fun LockscreenScope<MovableElementContentScope>.LockscreenElement() {
             if (!keyguardSmartspaceViewModel.isSmartspaceEnabled) {
+                val clockPadding = dimensionResource(clocksR.dimen.clock_padding_start)
+                AndroidView(
+                    factory = { ctx ->
+                        smartspaceExtrasController.buildView(ctx).apply {
+                            setPaddingRelative(
+                                0,
+                                0,
+                                0,
+                                resources.getDimensionPixelSize(
+                                    R.dimen.keyguard_status_view_bottom_margin
+                                ),
+                            )
+                        }
+                    },
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(start = clockPadding, end = clockPadding)
+                            .burnInAware(isClock = false)
+                            .nonAuthUI(),
+                )
                 return
             }
 

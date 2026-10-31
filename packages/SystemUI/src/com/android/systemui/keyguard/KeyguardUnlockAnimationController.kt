@@ -55,6 +55,7 @@ import com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_WAKE_
 import com.android.systemui.statusbar.phone.CentralSurfaces
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.wm.shell.shared.compat.AnimatedSurface
+import com.google.android.systemui.smartspace.BcSmartspaceView
 import dagger.Lazy
 import javax.inject.Inject
 
@@ -1307,6 +1308,9 @@ constructor(
 
     /** Note: declared open for ease of testing */
     open fun shouldPerformSmartspaceTransition(): Boolean {
+        if ((lockscreenSmartspace as? BcSmartspaceView)?.isShowingExtras == true) {
+            return false
+        }
         // Feature is disabled, so we don't want to.
         if (!featureFlags.isEnabled(Flags.SMARTSPACE_SHARED_ELEMENT_TRANSITION_ENABLED)) {
             return false

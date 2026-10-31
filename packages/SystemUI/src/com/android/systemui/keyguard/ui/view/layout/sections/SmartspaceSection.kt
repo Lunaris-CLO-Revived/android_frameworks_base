@@ -314,12 +314,10 @@ constructor(
     }
 
     override fun removeViews(constraintLayout: ConstraintLayout) {
-        if (!keyguardSmartspaceViewModel.isSmartspaceEnabled) return
-
         // The viewTreeObserver listener need to be removed before the view is detached, because the
         // viewTreeObserver is reset when the view is detached. See [View::getViewTreeObserver].
         smartspaceView?.viewTreeObserver?.removeOnGlobalLayoutListener(smartspaceVisibilityListener)
-
+        smartspaceVisibilityListener = null
         val list = listOf(smartspaceView, dateView, dateViewLargeClock)
         list.forEach {
             it?.let {
@@ -328,9 +326,15 @@ constructor(
                 }
             }
         }
-        keyguardUnlockAnimationController.lockscreenSmartspace = null
+        if (keyguardUnlockAnimationController.lockscreenSmartspace == smartspaceView) {
+            keyguardUnlockAnimationController.lockscreenSmartspace = null
+        }
+        smartspaceView = null
+        dateView = null
+        dateViewLargeClock = null
 
         disposableHandle?.dispose()
+        disposableHandle = null
     }
 
     private fun updateVisibility(constraintSet: ConstraintSet, isLargeClockVisible: Boolean) {
