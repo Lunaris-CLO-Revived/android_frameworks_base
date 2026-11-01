@@ -180,6 +180,8 @@ class SurfaceAnimationRunner {
                 }
                 mSurfaceAnimationHandler.post(() -> {
                     anim.mAnim.cancel();
+                    mChoreographer.removeVsyncCallback(CALLBACK_TRAVERSAL,
+                            mApplyTransactionRunnable);
                     applyTransaction(-1);
                 });
             }
@@ -284,6 +286,7 @@ class SurfaceAnimationRunner {
     }
 
     private void applyTransactionCallback(Choreographer.FrameData frameData) {
+        if (!mApplyScheduled) return;
         long vsyncId;
         if (com.android.window.flags.Flags.deprecateSurfaceAnimationFrameCallback()) {
             vsyncId = frameData.getPreferredFrameTimeline().getVsyncId();
