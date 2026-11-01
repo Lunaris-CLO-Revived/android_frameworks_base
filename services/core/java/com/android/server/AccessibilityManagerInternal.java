@@ -66,36 +66,11 @@ public abstract class AccessibilityManagerInternal {
      */
     public abstract boolean isTouchExplorationEnabled(@UserIdInt int userId);
 
-    /**
-     * Returns the filtered list of permitted accessibility services for a user.
-     * * This method is responsible for applying all policy-related filtering, including:
-     * 1. Policy set by Device/Profile Admins (the basePermittedServices).
-     * 2. Restrictions imposed by Advanced Protection Mode (APM), which is checked internally.
-     *
-     * @param adminPermittedServices The intersection of services explicitly allowed by all active
-     *                               Device/Profile Admins.
-     * @param userId                 The user ID to apply the policy filter to.
-     * @return A Set of package names that are finally allowed to run accessibility services.
-     */
-    public abstract Set<String> getPermittedAccessibilityServicePackages(
-            @Nullable List<String> adminPermittedServices, @UserIdInt int userId);
-
-    /**
-     * Returns the count of Accessibility Services and Shortcuts that would be restricted
-     * by Advanced Protection Mode.
-     */
-    public record AccessibilityFeatureRestrictedCounts(
-            int disabledServices, int removedShortcuts) {}
-
-    /**
-     * Returns the count of Accessibility Services and Shortcuts that would be restricted
-     * by Advanced Protection Mode.
-     *
-     * @param userId The user ID to check.
-     * @return The restricted counts.
-     */
     public abstract AccessibilityFeatureRestrictedCounts getA11yFeatureRestrictedCounts(
             @UserIdInt int userId);
+
+    public abstract void onAccessibilitySettingsSpoofChanged(
+            String packageName, @UserIdInt int userId);
 
     private static final AccessibilityManagerInternal NOP = new AccessibilityManagerInternal() {
         @Override
@@ -138,6 +113,10 @@ public abstract class AccessibilityManagerInternal {
         @Override
         public AccessibilityFeatureRestrictedCounts getA11yFeatureRestrictedCounts(int userId) {
             return new AccessibilityFeatureRestrictedCounts(0, 0);
+        }
+
+        @Override
+        public void onAccessibilitySettingsSpoofChanged(String packageName, int userId) {
         }
     };
 
