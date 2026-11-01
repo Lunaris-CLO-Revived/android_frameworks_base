@@ -20,6 +20,7 @@ import android.os.Build
 import android.util.Log
 import com.android.systemui.Flags
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
+import com.android.systemui.keyguard.domain.interactor.AodFpOnlyInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState.AOD
@@ -56,7 +57,10 @@ constructor(
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
     private val wallpaperInteractor: WallpaperInteractor,
     private val shadeInteractor: ShadeInteractor,
+    aodFpOnlyInteractor: AodFpOnlyInteractor,
 ) {
+
+    val isAodFpOnly = aodFpOnlyInteractor.isActive
 
     private val bouncerBlurRadiusFlows =
         if (Flags.bouncerUiRevamp())

@@ -110,7 +110,7 @@ constructor(
                     )
 
                 with(scopeFactory.create(contentScope, innerContext)) {
-                    LockscreenSceneLayout(viewModel.isUdfpsSupported)
+                    LockscreenSceneLayout(viewModel.isUdfpsSupported, viewModel.isAodFpOnly)
                 }
             }
         }
@@ -192,6 +192,7 @@ object LockIconAlignmentLines {
 @Composable
 private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
     isUdfpsSupported: Boolean,
+    isAodFpOnly: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Layout(
@@ -270,33 +271,37 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
         val settingsMenuPlaceable = settingsMenuMeasurable.measure(constraints)
 
         layout(constraints.maxWidth, constraints.maxHeight) {
-            statusBarPlaceable.place(0, 0)
-            upperRegionPlaceable.placeRelative(0, statusBarPlaceable.measuredHeight)
+            if (!isAodFpOnly) {
+                statusBarPlaceable.place(0, 0)
+                upperRegionPlaceable.placeRelative(0, statusBarPlaceable.measuredHeight)
+            }
             lockIconPlaceable.place(lockIconBounds.left, lockIconBounds.top)
 
-            if (isUdfpsSupported) {
-                // Place below UDFPS icon.
-                ambientIndicationPlaceable.placeRelative(
+            if (!isAodFpOnly) {
+                if (isUdfpsSupported) {
+                    // Place below UDFPS icon.
+                    ambientIndicationPlaceable.placeRelative(
+                        0,
+                        lockIconBounds.top + lockIconPlaceable.measuredHeight,
+                    )
+                } else {
+                    // Place above lock icon.
+                    ambientIndicationPlaceable.placeRelative(
+                        0,
+                        lockIconBounds.top - ambientIndicationPlaceable.measuredHeight,
+                    )
+                }
+
+                lowerRegionPlaceable.place(
                     0,
-                    lockIconBounds.top + lockIconPlaceable.measuredHeight,
+                    constraints.maxHeight - lowerRegionPlaceable.measuredHeight,
                 )
-            } else {
-                // Place above lock icon.
-                ambientIndicationPlaceable.placeRelative(
-                    0,
-                    lockIconBounds.top - ambientIndicationPlaceable.measuredHeight,
+
+                settingsMenuPlaceable.placeRelative(
+                    (constraints.maxWidth - settingsMenuPlaceable.measuredWidth) / 2,
+                    constraints.maxHeight - settingsMenuPlaceable.measuredHeight,
                 )
             }
-
-            lowerRegionPlaceable.place(
-                0,
-                constraints.maxHeight - lowerRegionPlaceable.measuredHeight,
-            )
-
-            settingsMenuPlaceable.placeRelative(
-                (constraints.maxWidth - settingsMenuPlaceable.measuredWidth) / 2,
-                constraints.maxHeight - settingsMenuPlaceable.measuredHeight,
-            )
         }
     }
 }

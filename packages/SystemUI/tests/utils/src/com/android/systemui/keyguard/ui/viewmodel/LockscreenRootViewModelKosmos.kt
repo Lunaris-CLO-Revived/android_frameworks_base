@@ -18,6 +18,7 @@ package com.android.systemui.keyguard.ui.viewmodel
 
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryBypassInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryUdfpsInteractor
+import com.android.systemui.keyguard.domain.interactor.aodFpOnlyInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
@@ -31,6 +32,7 @@ val Kosmos.lockscreenRootViewModelFactory by Fixture {
                 shadeModeInteractor = shadeModeInteractor,
                 deviceEntryBypassInteractor = deviceEntryBypassInteractor,
                 deviceEntryUdfpsInteractor = deviceEntryUdfpsInteractor,
+                aodFpOnlyInteractor = aodFpOnlyInteractor,
                 wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
                 burnInMovementFactory =
                     object : BurnInMovementState.Factory {

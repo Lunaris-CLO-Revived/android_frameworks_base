@@ -45,9 +45,6 @@ object WindowRootViewBinder {
         blurChoreographer: BlurChoreographer,
         mainDispatcher: CoroutineDispatcher,
     ) {
-        if (!Flags.bouncerUiRevamp() && !Flags.glanceableHubBlurredBackground()) return
-        if (SceneContainerFlag.isEnabled) return
-
         view.repeatWhenAttached(mainDispatcher) {
             if (DEBUG) Log.d(TAG, "Binding root view")
             view.viewModel(
@@ -55,6 +52,19 @@ object WindowRootViewBinder {
                 factory = { viewModelFactory.create() },
                 traceName = "WindowRootViewBinder#bind",
             ) { viewModel ->
+                launchTraced("AodFpOnly") {
+                    try {
+                        viewModel.isAodFpOnly.collect { view.aodFpOnly = it }
+                    } finally {
+                        view.aodFpOnly = false
+                    }
+                }
+                if (
+                    (!Flags.bouncerUiRevamp() && !Flags.glanceableHubBlurredBackground()) ||
+                        SceneContainerFlag.isEnabled
+                ) {
+                    awaitCancellation()
+                }
                 val onBlurApplied = { blurEffect: BlurEffect ->
                     viewModel.onBlurApplied(blurEffect.radius.toInt(), false)
                 }

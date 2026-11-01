@@ -19,6 +19,7 @@ package com.android.systemui.keyguard.ui.viewmodel
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryBypassInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryUdfpsInteractor
+import com.android.systemui.keyguard.domain.interactor.AodFpOnlyInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
@@ -33,6 +34,7 @@ constructor(
     shadeModeInteractor: ShadeModeInteractor,
     deviceEntryBypassInteractor: DeviceEntryBypassInteractor,
     deviceEntryUdfpsInteractor: DeviceEntryUdfpsInteractor,
+    aodFpOnlyInteractor: AodFpOnlyInteractor,
     private val burnInMovementFactory: BurnInMovementState.Factory,
     private val wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor,
 ) : HydratedActivatable() {
@@ -47,6 +49,9 @@ constructor(
     /** Whether udfps is supported. */
     val isUdfpsSupported: Boolean by
         deviceEntryUdfpsInteractor.isUdfpsSupported.hydratedStateOf()
+
+    /** Whether only the fingerprint icon should be shown on AOD. */
+    val isAodFpOnly: Boolean by aodFpOnlyInteractor.isActive.hydratedStateOf()
 
     override suspend fun onActivated() {
         coroutineScope { launch("BurnIn") { burnIn.activate() } }
