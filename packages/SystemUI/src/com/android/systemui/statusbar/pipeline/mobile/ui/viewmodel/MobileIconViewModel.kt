@@ -302,21 +302,24 @@ private class CellularIconViewModel(
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
     override val networkTypeIcon: Flow<Icon.Resource?> =
         combine(
-                combine(iconInteractor.networkTypeIconGroup, iconInteractor.shouldShowFourgIcon) {
-                    group,
-                    shouldShowFourgIcon ->
-                    group to shouldShowFourgIcon
+                combine(
+                    iconInteractor.networkTypeIconGroup,
+                    iconInteractor.shouldShowFourgIcon,
+                    iconInteractor.fiveGStyle,
+                ) { group, shouldShowFourgIcon, fiveGStyle ->
+                    Triple(group, shouldShowFourgIcon, fiveGStyle)
                 },
                 showNetworkTypeIcon,
                 iconInteractor.networkTypeIconCustomization,
                 iconInteractor.voWifiAvailable,
                 iconInteractor.isInService,
-            ) { (networkTypeIconGroup, shouldShowFourgIcon), shouldShow,
+            ) { (networkTypeIconGroup, shouldShowFourgIcon, fiveGStyle), shouldShow,
                 networkTypeIconCustomization, voWifiAvailable, isInService ->
                 val desc =
                     if (networkTypeIconGroup.contentDescription != 0) {
                         var contDesc: Int = networkTypeIconGroup.contentDescription
                         if (shouldShowFourgIcon) contDesc = convertLteToFourg(contDesc)
+                        contDesc = convertFiveG(contDesc, fiveGStyle)
                         ContentDescription.Resource(contDesc)
                     } else null
 // QTI_BEGIN: 2023-04-01: Data: SystemUI: Readapt VoWifi icon
@@ -328,6 +331,7 @@ private class CellularIconViewModel(
                         if (networkTypeIconGroup.iconId != 0) {
                             var contIcon: Int = networkTypeIconGroup.iconId
                             if (shouldShowFourgIcon) contIcon = convertLteToFourg(contIcon)
+                            contIcon = convertFiveG(contIcon, fiveGStyle)
                             Icon.Resource(contIcon, desc)
                         } else null
                     }
@@ -347,6 +351,33 @@ private class CellularIconViewModel(
             }
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.WhileSubscribed(), null)
+
+    private fun convertFiveG(res: Int, fiveGStyle: Int): Int {
+        if (fiveGStyle == 1) {
+            when (res) {
+                com.android.settingslib.R.string.data_connection_5g_sa -> {
+                    return com.android.settingslib.R.string.data_connection_5g_plus as Int
+                }
+                TelephonyIcons.ICON_5G_SA,
+                com.android.settingslib.R.drawable.ic_5g_sa_mobiledata,
+                com.android.settingslib.R.drawable.ic_5g_sa_mobiledata_updated -> {
+                    return TelephonyIcons.ICON_5G_PLUS as Int
+                }
+            }
+        } else if (fiveGStyle == 2) {
+            when (res) {
+                com.android.settingslib.R.string.data_connection_5g_sa -> {
+                    return com.android.settingslib.R.string.data_connection_5g as Int
+                }
+                TelephonyIcons.ICON_5G_SA,
+                com.android.settingslib.R.drawable.ic_5g_sa_mobiledata,
+                com.android.settingslib.R.drawable.ic_5g_sa_mobiledata_updated -> {
+                    return TelephonyIcons.ICON_5G as Int
+                }
+            }
+        }
+        return res
+    }
 
     private fun convertLteToFourg(res: Int): Int {
         when (res) {
