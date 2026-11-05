@@ -68,8 +68,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -469,6 +471,18 @@ private fun Card(
                         )
                     }
 
+                    scene(Media.Scenes.Lockscreen) {
+                        CardForeground(
+                            expandable = it,
+                            mediaViewModel = mediaViewModel,
+                            cardIndex = cardIndex,
+                            colorScheme = colorScheme,
+                            threeRows = true,
+                            fillHeight = false,
+                            compactSpacing = true,
+                        )
+                    }
+
                     scene(Media.Scenes.Large) {
                         CardForeground(
                             expandable = it,
@@ -586,6 +600,7 @@ private fun ContentScope.CardForeground(
     colorScheme: AnimatedColorScheme,
     threeRows: Boolean,
     fillHeight: Boolean,
+    compactSpacing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
@@ -606,6 +621,7 @@ private fun ContentScope.CardForeground(
                 cardIndex = cardIndex,
                 threeRows = threeRows,
                 fillHeight = fillHeight,
+                compactSpacing = compactSpacing,
                 colorScheme = colorScheme,
                 modifier =
                     Modifier.layoutId(Media.LayoutId.CardForeground).graphicsLayer {
@@ -617,6 +633,7 @@ private fun ContentScope.CardForeground(
             CardGuts(
                 viewModel = viewModel.guts,
                 colorScheme = colorScheme,
+                compactSpacing = compactSpacing,
                 modifier =
                     Modifier.layoutId(Media.LayoutId.CardGuts).graphicsLayer {
                         compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -655,6 +672,7 @@ private fun ContentScope.CardForegroundContent(
     threeRows: Boolean,
     fillHeight: Boolean,
     colorScheme: AnimatedColorScheme,
+    compactSpacing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
@@ -676,7 +694,7 @@ private fun ContentScope.CardForegroundContent(
                     tint = colorScheme.primary,
                     modifier =
                         Modifier.align(Alignment.TopStart)
-                            .padding(top = 16.dp, start = 16.dp)
+                            .padding(top = if (compactSpacing) 12.dp else 16.dp, start = 16.dp)
                             .size(24.dp)
                             .clip(CircleShape),
                 )
@@ -716,6 +734,7 @@ private fun ContentScope.CardForegroundContent(
                         rememberLastNonNull(viewModel.deviceSuggestionChip)?.let {
                             DeviceChip(
                                 viewModel = it,
+                                compactSpacing = compactSpacing,
                                 style =
                                     DeviceChipStyle(
                                         fillColor = Color.Transparent,
@@ -734,6 +753,7 @@ private fun ContentScope.CardForegroundContent(
 
                     DeviceChip(
                         viewModel = viewModel.outputSwitcherChip,
+                        compactSpacing = compactSpacing,
                         style =
                             if (viewModel.outputSwitcherChip.text.isNullOrBlank()) {
                                 DeviceChipStyle(
@@ -808,7 +828,8 @@ private fun ContentScope.CardForegroundContent(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+                    modifier =
+                        Modifier.padding(top = if (compactSpacing) 0.dp else 8.dp, bottom = 8.dp),
                 ) {
                     val areActionsVisible =
                         viewModel.actionButtonLayout == MediaCardActionButtonLayout.WithPlayPause
@@ -1411,6 +1432,7 @@ private fun SeekBarTrack(
 private fun CardGuts(
     viewModel: MediaCardGutsViewModel,
     colorScheme: AnimatedColorScheme,
+    compactSpacing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -1436,7 +1458,11 @@ private fun CardGuts(
             modifier =
                 Modifier.align(Alignment.Center)
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 32.dp, top = 16.dp),
+                    .padding(start = 16.dp, end = 32.dp, top = 16.dp)
+                    .then(
+                        if (compactSpacing) Modifier.verticalScroll(rememberScrollState())
+                        else Modifier
+                    ),
         ) {
             Text(
                 text = viewModel.text,
@@ -1540,6 +1566,7 @@ private fun ContentScope.Metadata(
 private fun DeviceChip(
     viewModel: MediaDeviceChipViewModel,
     style: DeviceChipStyle,
+    compactSpacing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // For accessibility reasons, the touch area for the chip needs to be at least 48dp in height.
@@ -1555,9 +1582,10 @@ private fun DeviceChip(
     val clickInteractionSource = remember { MutableInteractionSource() }
     val expandable = remember { Expandable() }
     Box(
+        contentAlignment = if (compactSpacing) Alignment.CenterStart else Alignment.TopStart,
         modifier =
             modifier
-                .padding(top = 16.dp, bottom = 0.dp)
+                .padding(top = if (compactSpacing) 0.dp else 16.dp, bottom = 0.dp)
                 .heightIn(min = 48.dp)
                 .clickable(interactionSource = clickInteractionSource, indication = null) {
                     viewModel.onClick(expandable)
@@ -1851,6 +1879,7 @@ private fun RevealedContent(
 enum class MediaPresentationStyle {
     /** The "normal" 3-row carousel look. */
     Default,
+    Lockscreen,
     /** Similar to [Default] but with full height. Used in communal hub. */
     Large,
     /** Similar to [Default] but not as tall (2-row carousel look). */
@@ -1911,6 +1940,7 @@ object Media {
     object Scenes {
         /** The "normal" 3-row carousel look. */
         val Default = SceneKey("default")
+        val Lockscreen = SceneKey("lockscreen")
         /** Similar to [Default] but with full height. Used in communal hub. */
         val Large = SceneKey("large")
         /** Similar to [Default] but not as tall (2-row carousel look). */
@@ -1936,6 +1966,7 @@ object Media {
 
     /** Definitions of how scene changes are transition-animated. */
     val Transitions = transitions {
+        from(Scenes.Lockscreen, to = Scenes.Default) {}
         from(Scenes.Default, to = Scenes.Compact) {}
         from(Scenes.Default, to = Scenes.Large) {}
         from(Scenes.Default, to = Scenes.Compressed) { fade(Elements.SeekBarSlider) }
@@ -2005,6 +2036,7 @@ object Media {
 private fun MediaPresentationStyle.toScene(): SceneKey {
     return when (this) {
         MediaPresentationStyle.Default -> Media.Scenes.Default
+        MediaPresentationStyle.Lockscreen -> Media.Scenes.Lockscreen
         MediaPresentationStyle.Large -> Media.Scenes.Large
         MediaPresentationStyle.Compressed -> Media.Scenes.Compressed
         MediaPresentationStyle.Compact -> Media.Scenes.Compact
