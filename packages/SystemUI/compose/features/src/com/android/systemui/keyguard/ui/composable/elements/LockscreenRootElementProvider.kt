@@ -67,6 +67,7 @@ constructor(
     private val viewModelFactory: LockscreenRootViewModel.Factory,
     private val aodBurnInViewModel: AodBurnInViewModel,
     private val keyguardClockViewModel: KeyguardClockViewModel,
+    private val indicationAreaElementProvider: IndicationAreaElementProvider,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(RootElement()) }
 
@@ -110,7 +111,11 @@ constructor(
                     )
 
                 with(scopeFactory.create(contentScope, innerContext)) {
-                    LockscreenSceneLayout(viewModel.isUdfpsSupported, viewModel.isAodFpOnly)
+                    LockscreenSceneLayout(
+                        viewModel.isUdfpsSupported,
+                        viewModel.isAodFpOnly,
+                        topIndicationArea = { indicationAreaElementProvider.TopIndicationArea() },
+                    )
                 }
             }
         }
@@ -193,6 +198,7 @@ object LockIconAlignmentLines {
 private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
     isUdfpsSupported: Boolean,
     isAodFpOnly: Boolean,
+    topIndicationArea: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Layout(
@@ -203,6 +209,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
             LockscreenElement(AmbientIndicationArea)
             LockscreenElement(Region.Lower)
             LockscreenElement(SettingsMenu)
+            topIndicationArea()
         },
         // Hide the lock screen elements when an overlay is shown above.
         modifier =
@@ -210,19 +217,23 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
                 Modifier.graphicsLayer { alpha = 0f }
             },
     ) { measurables, constraints ->
-        check(measurables.size == 6)
+        check(measurables.size == 7)
         val statusBarMeasurable = measurables[0]
         val upperRegionMeasurable = measurables[1]
         val lockIconMeasurable = measurables[2]
         val ambientIndicationMeasurable = measurables[3]
         val lowerRegionMeasurable = measurables[4]
         val settingsMenuMeasurable = measurables[5]
+        val topIndicationAreaMeasurable = measurables[6]
 
         val statusBarPlaceable =
             statusBarMeasurable.measure(constraints = Constraints.fixedWidth(constraints.maxWidth))
 
         val lockIconPlaceable =
             lockIconMeasurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+
+        val topIndicationAreaPlaceable =
+            topIndicationAreaMeasurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
 
         // Height available between the bottom of the status bar and either the top of the UDFPS
         // icon (if one is showing) or the bottom of the screen, if no UDFPS icon is showing.
@@ -274,6 +285,10 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
             if (!isAodFpOnly) {
                 statusBarPlaceable.place(0, 0)
                 upperRegionPlaceable.placeRelative(0, statusBarPlaceable.measuredHeight)
+                topIndicationAreaPlaceable.placeRelative(
+                    (constraints.maxWidth - topIndicationAreaPlaceable.measuredWidth) / 2,
+                    statusBarPlaceable.measuredHeight,
+                )
             }
             lockIconPlaceable.place(lockIconBounds.left, lockIconBounds.top)
 

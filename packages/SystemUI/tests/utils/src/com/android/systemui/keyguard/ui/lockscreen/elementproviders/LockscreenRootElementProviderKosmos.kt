@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard.ui.lockscreen.elementproviders
 
 import android.content.testableContext
+import com.android.systemui.communal.ui.viewmodel.indicationAreaElementProvider
 import com.android.systemui.keyguard.ui.composable.elements.LockscreenRootElementProvider
 import com.android.systemui.keyguard.ui.viewmodel.aodBurnInViewModel
 import com.android.systemui.keyguard.ui.viewmodel.keyguardClockViewModelWithImpl
@@ -30,5 +31,6 @@ val Kosmos.lockscreenRootElementProvider by
             viewModelFactory = lockscreenRootViewModelFactory,
             aodBurnInViewModel = aodBurnInViewModel,
             keyguardClockViewModel = keyguardClockViewModelWithImpl,
+            indicationAreaElementProvider = indicationAreaElementProvider,
         )
     }
