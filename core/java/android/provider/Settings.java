@@ -8311,8 +8311,8 @@ public final class Settings {
         public static final String GESTURE_NAVBAR_HEIGHT_MODE = "gesture_navbar_height_mode";
 
         /**
-         * Whether to reclaim memory by killing cached apps shortly after screen on.
-         *   0 = disabled
+         * Whether to reclaim memory by killing cached apps under memory pressure after screen on.
+         *   0 = disabled (default)
          *   1 = enabled
          * @hide
          */
