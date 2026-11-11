@@ -533,6 +533,24 @@ public class StackScrollAlgorithm {
                 if (v == ambientState.getShelf()) {
                     continue;
                 }
+                if (!SceneContainerFlag.isEnabled() && v instanceof FooterView footerView) {
+                    if (footerView.isSideLayout()
+                            && mHostView instanceof NotificationStackScrollLayout stack) {
+                        FooterView.FooterViewState footerState =
+                                (FooterView.FooterViewState) footerView.getViewState();
+                        footerState.height = footerView.getMeasuredHeight();
+                        footerState.setYTranslation(stack.getSideFooterY());
+                        footerState.setAlpha(interpolateFooterAlpha(ambientState));
+                        footerState.hidden = footerView.shouldBeHidden()
+                                || !ambientState.isShadeExpanded();
+                        footerState.hideContent = ambientState.isClearAllInProgress();
+                        footerState.location = ExpandableViewState.LOCATION_MAIN_AREA;
+                        footerState.notGoneIndex = notGoneIndex;
+                        footerState.clipTopAmount = 0;
+                        footerState.clipBottomAmount = 0;
+                        continue;
+                    }
+                }
                 state.visibleChildren.add(v);
                 notGoneIndex = updateNotGoneIndex(notGoneIndex, v);
             }
