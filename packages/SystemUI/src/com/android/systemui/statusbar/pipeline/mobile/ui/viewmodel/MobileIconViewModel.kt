@@ -37,6 +37,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.util.MobileNetworkTypeIconUtils
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
@@ -306,20 +307,32 @@ private class CellularIconViewModel(
                     iconInteractor.networkTypeIconGroup,
                     iconInteractor.shouldShowFourgIcon,
                     iconInteractor.fiveGStyle,
-                ) { group, shouldShowFourgIcon, fiveGStyle ->
-                    Triple(group, shouldShowFourgIcon, fiveGStyle)
+                    iconInteractor.shouldShowFivegForFourgIcon,
+                ) { group, shouldShowFourgIcon, fiveGStyle, shouldShowFivegForFourgIcon ->
+                    (group to shouldShowFourgIcon) to (fiveGStyle to shouldShowFivegForFourgIcon)
                 },
                 showNetworkTypeIcon,
                 iconInteractor.networkTypeIconCustomization,
                 iconInteractor.voWifiAvailable,
                 iconInteractor.isInService,
-            ) { (networkTypeIconGroup, shouldShowFourgIcon, fiveGStyle), shouldShow,
+            ) { pair, shouldShow,
                 networkTypeIconCustomization, voWifiAvailable, isInService ->
+                val (networkTypeIconGroup, shouldShowFourgIcon) = pair.first
+                val (fiveGStyle, shouldShowFivegForFourgIcon) = pair.second
+                val fivegIconGroup =
+                    if (shouldShowFivegForFourgIcon) {
+                        MobileNetworkTypeIconUtils.get5gIconGroup(
+                            networkTypeIconGroup.contentDescription
+                        )
+                    } else {
+                        null
+                    }
                 val desc =
                     if (networkTypeIconGroup.contentDescription != 0) {
                         var contDesc: Int = networkTypeIconGroup.contentDescription
                         if (shouldShowFourgIcon) contDesc = convertLteToFourg(contDesc)
                         contDesc = convertFiveG(contDesc, fiveGStyle)
+                        contDesc = fivegIconGroup?.dataContentDescription ?: contDesc
                         ContentDescription.Resource(contDesc)
                     } else null
 // QTI_BEGIN: 2023-04-01: Data: SystemUI: Readapt VoWifi icon
@@ -332,6 +345,7 @@ private class CellularIconViewModel(
                             var contIcon: Int = networkTypeIconGroup.iconId
                             if (shouldShowFourgIcon) contIcon = convertLteToFourg(contIcon)
                             contIcon = convertFiveG(contIcon, fiveGStyle)
+                            contIcon = fivegIconGroup?.dataType ?: contIcon
                             Icon.Resource(contIcon, desc)
                         } else null
                     }

@@ -188,6 +188,8 @@ constructor(
             override val volteId: State<Int> = latest(0) { volteId }
             override val showSignalStrengthIcon: State<Boolean> = latest(true) { showSignalStrengthIcon }
             override val shouldShowFourgIcon: State<Boolean> = latest(false) { shouldShowFourgIcon }
+            override val shouldShowFivegForFourgIcon: State<Boolean> =
+                latest(false) { shouldShowFivegForFourgIcon }
             override val fiveGStyle: State<Int> = latest(0) { fiveGStyle }
             override val disableStackedMobileIcons: State<Boolean> = latest(false) { disableStackedMobileIcons }
         }
