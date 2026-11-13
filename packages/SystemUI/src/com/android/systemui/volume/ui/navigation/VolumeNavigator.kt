@@ -132,6 +132,7 @@ constructor(
             containerColorProvider = { MaterialTheme.colorScheme.surface },
             useAxBlur = true,
             surfaceColor = { com.android.axion.blur.AxBlurSurfaceDefaults.surfaceColor() },
+            blurSettingsSpec = com.android.axion.blur.model.AxBackdropBlurSettingsSpec.system(),
         )
     }
 }

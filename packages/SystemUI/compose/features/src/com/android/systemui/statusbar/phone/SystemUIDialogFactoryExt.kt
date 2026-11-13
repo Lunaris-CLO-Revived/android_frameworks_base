@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.axion.blur.AxBlurSurface
+import com.android.axion.blur.model.AxBackdropBlurSettingsSpec
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.graphics.ColorUtils
@@ -149,6 +150,7 @@ fun SystemUIDialogFactory.createBottomSheet(
     containerColorProvider: @Composable () -> Color = { MaterialTheme.colorScheme.surfaceContainer },
     useAxBlur: Boolean = true,
     surfaceColor: @Composable () -> Color = containerColorProvider,
+    blurSettingsSpec: AxBackdropBlurSettingsSpec = AxBackdropBlurSettingsSpec.dialog(),
 ): ComponentSystemUIDialog {
     return create(
         context = context,
@@ -279,6 +281,7 @@ fun SystemUIDialogFactory.createBottomSheet(
                     Box {
                         if (useAxBlur) {
                             AxBlurSurface(
+                                settingsSpec = blurSettingsSpec,
                                 modifier = Modifier.matchParentSize(),
                                 shape = shape,
                                 cornerRadius = radius,
