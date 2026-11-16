@@ -353,14 +353,12 @@ constructor(
             }
 
             override fun onFingerUp() {
-                if (udfpsController?.isAnimationEnabled() != true) {
-                    if (SceneContainerFlag.isEnabled) {
-                        authRippleInteractor.sendAuthRippleEvent(
-                            AuthRippleInteractor.AuthRippleEvent.Retract
-                        )
-                    } else {
-                        mView.retractDwellRipple()
-                    }
+                if (SceneContainerFlag.isEnabled) {
+                    authRippleInteractor.sendAuthRippleEvent(
+                        AuthRippleInteractor.AuthRippleEvent.Retract
+                    )
+                } else {
+                    mView.retractDwellRipple()
                 }
             }
         }
