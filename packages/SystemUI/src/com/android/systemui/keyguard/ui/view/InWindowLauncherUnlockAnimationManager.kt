@@ -22,6 +22,7 @@ import android.graphics.Rect
 import android.os.DeadObjectException
 import android.util.Log
 import android.view.View
+import com.android.systemui.clocks.HomeClockProvider
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.domain.interactor.InWindowLauncherUnlockAnimationInteractor
@@ -124,6 +125,7 @@ constructor(
     fun prepareForUnlock() {
         launcherAnimationController?.let { launcher ->
             if (!preparedForUnlock) {
+                HomeClockProvider.startUnlockAnimation()
                 try {
                     launcher.prepareForUnlock(
                         false,
@@ -131,6 +133,7 @@ constructor(
                         0,
                     ) // Smartspace animation is not supported. See b/293894758 for context.
                 } catch (e: DeadObjectException) {
+                    HomeClockProvider.finishUnlock(true)
                     Log.e(TAG, "Failed to call launcher.prepareForUnlock()", e)
                     return
                 }
@@ -179,6 +182,7 @@ constructor(
         if (preparedForUnlock) {
             try {
                 launcherAnimationController?.let { launcher ->
+                    HomeClockProvider.playUnlockAnimation(unlocked, duration, startDelay)
                     if (isPixelLauncherUnderneath()) {
                         launcher.playUnlockAnimation(unlocked, duration, startDelay)
                     } else {
@@ -193,6 +197,7 @@ constructor(
                     interactor.setStartedUnlockAnimation(true)
                 }
             } catch (e: DeadObjectException) {
+                HomeClockProvider.finishUnlock(true)
                 Log.e(TAG, "Failed to call launcher.playUnlockAnimation()", e)
             }
         } else {
@@ -212,6 +217,16 @@ constructor(
         interactor.setStartedUnlockAnimation(false)
     }
 
+    fun startClockUnlock() {
+        if (interactor.transitioningToGoneWithInWindowAnimation.value) {
+            HomeClockProvider.startUnlockAnimation()
+        }
+    }
+
+    fun finishClockUnlock(showKeyguard: Boolean) {
+        HomeClockProvider.finishUnlock(showKeyguard)
+    }
+
     /**
      * Manually sets the unlock amount on launcher. This is used to explicitly set us to fully
      * unlocked, or to manually control the animation (such as during a swipe to unlock).
@@ -227,7 +242,9 @@ constructor(
 
             try {
                 it.setUnlockAmount(amount, forceIfAnimating)
+                HomeClockProvider.setUnlockAmount(amount, forceIfAnimating)
             } catch (e: DeadObjectException) {
+                HomeClockProvider.finishUnlock(true)
                 Log.e(TAG, "DeadObjectException in setUnlockAmount($amount, $forceIfAnimating)", e)
             }
         }
