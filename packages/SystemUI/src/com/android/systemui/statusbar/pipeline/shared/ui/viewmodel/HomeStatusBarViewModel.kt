@@ -199,6 +199,9 @@ interface HomeStatusBarViewModel : Activatable {
     /** Dynamic Island / Music ticker popup chips shown in the centered status bar area. */
     val dynamicIslandChips: List<PopupChipModel>
 
+    val collapsePopupChips: Boolean
+        get() = false
+
     val mediaTransitionChip: PopupChipModel.Shown?
         get() = null
 
@@ -362,6 +365,9 @@ constructor(
 
     override val dynamicIslandChips: List<PopupChipModel>
         get() = dynamicIslandPopupChips.shownPopupChips
+
+    override val collapsePopupChips
+        get() = dynamicIslandPopupChips.isShadeVisible
 
     override val mediaTransitionChip
         get() = dynamicIslandPopupChips.mediaTransitionChip

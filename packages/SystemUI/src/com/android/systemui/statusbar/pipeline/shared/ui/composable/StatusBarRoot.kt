@@ -352,6 +352,7 @@ fun StatusBarRoot(
                         setContent {
                             StatusBarDynamicIslandContainer(
                                 chips = statusBarViewModel.dynamicIslandChips,
+                                collapseForShade = statusBarViewModel.collapsePopupChips,
                                 mediaTransitionChip = statusBarViewModel.mediaTransitionChip,
                                 onMediaControlPopupVisibilityChanged = { popupShowing ->
                                     mediaHierarchyManager.isMediaControlPopupShowing =
