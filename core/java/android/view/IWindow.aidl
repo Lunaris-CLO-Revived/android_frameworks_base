@@ -30,6 +30,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.inputmethod.ImeTracker;
 import android.view.WindowRelayoutResult;
+import android.os.RemoteCallback;
 
 import com.android.internal.os.IResultReceiver;
 
@@ -152,4 +153,6 @@ oneway interface IWindow {
      * into a custom accessibility hierarchy.
      */
     void requestAccessibilityEmbeddedConnection(IResultReceiver receiver);
+
+    void dispatchEdgeGoAction(int action, in RemoteCallback callback);
 }

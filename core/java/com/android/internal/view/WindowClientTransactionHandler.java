@@ -79,4 +79,11 @@ public abstract class WindowClientTransactionHandler extends IWindow.Stub {
     /** Handles the insets source controls in the UI thread used by this handler. */
     public void handleInsetsControlChanged() {
     }
+
+    @Override
+    public void dispatchEdgeGoAction(int action, android.os.RemoteCallback callback) {
+        if (callback != null) {
+            callback.sendResult(new android.os.Bundle());
+        }
+    }
 }
