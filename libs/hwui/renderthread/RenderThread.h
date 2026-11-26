@@ -87,6 +87,9 @@ class RenderThread : private ThreadBase {
     PREVENT_COPY_AND_ASSIGN(RenderThread);
 
 public:
+    static RenderThread& getInstance();
+    static bool hasInstance();
+
     // Sets a callback that fires before any RenderThread setup has occurred.
     static void setOnStartHook(JVMAttachHook onStartHook);
     static JVMAttachHook getOnStartHook();
@@ -154,9 +157,6 @@ private:
 
     RenderThread();
     virtual ~RenderThread();
-
-    static bool hasInstance();
-    static RenderThread& getInstance();
 
     void initThreadLocals();
     void initializeChoreographer();
