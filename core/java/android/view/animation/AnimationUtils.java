@@ -25,6 +25,9 @@ import android.content.res.Resources;
 import android.content.res.Resources.NotFoundException;
 import android.content.res.Resources.Theme;
 import android.content.res.XmlResourceParser;
+import android.graphics.animation.HasNativeInterpolator;
+import android.graphics.animation.NativeInterpolator;
+import android.graphics.animation.NativeInterpolatorFactory;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.os.SystemClock;
@@ -793,7 +796,8 @@ public class AnimationUtils {
     }
 
     /** @hide */
-    public static final class SpringInterpolator implements Interpolator {
+    @HasNativeInterpolator
+    public static final class SpringInterpolator implements Interpolator, NativeInterpolator {
         private static final int LUT_SIZE = 256;
 
         private final float mDampingRatio;
@@ -887,6 +891,11 @@ public class AnimationUtils {
             final int index = (int) position;
             final float fraction = position - index;
             return mLut[index] + fraction * (mLut[index + 1] - mLut[index]);
+        }
+
+        @Override
+        public long createNativeInterpolator() {
+            return NativeInterpolatorFactory.createLutInterpolator(mLut);
         }
     }
 }
