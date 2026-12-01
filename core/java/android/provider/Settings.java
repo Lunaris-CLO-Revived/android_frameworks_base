@@ -16278,6 +16278,14 @@ public final class Settings {
         public static final String LOCKSCREEN_SHOW_EMERGENCY_BUTTON = "lockscreen_show_emergency_button";
 
         /**
+         * Whether pickup gestures that show ambient display should show only the fingerprint icon.
+         * @hide
+         */
+        @Readable
+        public static final String DOZE_PICK_UP_GESTURE_AMBIENT_FP_ONLY =
+                "doze_pick_up_gesture_ambient_fp_only";
+
+        /**
          * Translucent notifications
          * @hide
          */
