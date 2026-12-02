@@ -20897,6 +20897,11 @@ public final class Settings {
         /** @hide */
         public static final String HYBRID_RENDERING_APPS = "hybrid_rendering_apps";
 
+        /** @hide */
+        public static final String PLAY_STORE_DETACH_ENABLED = "play_store_detach_enabled";
+        /** @hide */
+        public static final String PLAY_STORE_DETACH_APPS = "play_store_detach_apps";
+
         /**
          * List of package names that should not use ANGLE unless explicitly opted in by users.
          * This is not a list of installed packages on the device, but a dynamic list of denied
