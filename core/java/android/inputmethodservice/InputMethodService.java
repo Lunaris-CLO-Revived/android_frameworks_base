@@ -1852,6 +1852,9 @@ public class InputMethodService extends AbstractInputMethodService {
         mShowInputRequested = false;
         mShowInputFlags = 0;
 
+        if (mThemeAttrs != null) {
+            mThemeAttrs.recycle();
+        }
         mThemeAttrs = obtainStyledAttributes(android.R.styleable.InputMethodService);
         mRootView = mInflater.inflate(
                 com.android.internal.R.layout.input_method, null);
@@ -1881,6 +1884,10 @@ public class InputMethodService extends AbstractInputMethodService {
 
     @Override public void onDestroy() {
         mDestroyed = true;
+        if (mThemeAttrs != null) {
+            mThemeAttrs.recycle();
+            mThemeAttrs = null;
+        }
         super.onDestroy();
         mRootView.getViewTreeObserver().removeOnComputeInternalInsetsListener(
                 mInsetsComputer);
