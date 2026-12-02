@@ -1219,6 +1219,9 @@ base::expected<size_t, NullOrIOError> ResStringPool::indexOfString(const char16_
             }
         } else {
             // Unsorted.
+            // Most often this happens because we want to get IDs for style
+            // span tags; since those always appear at the end of the string
+            // block, start searching at the back.
             int i = mHeader->stringCount-1;
             std::optional<AutoMutex> cacheLock;
             if (mIndexLookupCache) {
@@ -2431,6 +2434,10 @@ int ResTable_config::isLocaleMoreSpecificThan(const ResTable_config& o) const {
     }
 
     return getImportanceScoreOfLocale() - o.getImportanceScoreOfLocale();
+}
+
+bool ResTable_config::hasSameLocale(const ResTable_config& o) const {
+    return compareLocales(*this, o) == 0;
 }
 
 bool ResTable_config::isMoreSpecificThan(const ResTable_config& o) const {
