@@ -454,6 +454,10 @@ final class AutofillManagerServiceImpl
             return 0;
         }
 
+        if (mActivityTaskManagerInternal.isLockscreenAppSessionUid(clientUid)) {
+            return 0;
+        }
+
         if (!Flags.supportMultiUserMultiDisplay()
                 && mUserManagerInternal.isVisibleBackgroundFullUser(mUserId)) {
             Slog.d(TAG,

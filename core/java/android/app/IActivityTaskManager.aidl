@@ -240,6 +240,9 @@ interface IActivityTaskManager {
      @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CONTROL_KEYGUARD)")
     void keyguardGoingAway(int flags);
 
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CONTROL_KEYGUARD)")
+    boolean startLockscreenAppSession(String packageName, int userId);
+
     void suppressResizeConfigChanges(boolean suppress);
 
     /** Returns an interface enabling the management of window organizers. */

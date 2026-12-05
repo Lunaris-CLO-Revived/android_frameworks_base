@@ -243,6 +243,7 @@ import android.service.voice.IVoiceInteractionSession;
 import android.service.voice.VoiceInteractionManagerInternal;
 import android.sysprop.DisplayProperties;
 import android.telecom.TelecomManager;
+import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.BoostFramework;
@@ -523,6 +524,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
     VrController mVrController;
     KeyguardController mKeyguardController;
+    LockscreenAppSessionController mLockscreenAppSession;
     private final ClientLifecycleManager mLifecycleManager;
 
     final BackNavigationController mBackNavigationController;
@@ -1072,6 +1074,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         setRecentTasks(new RecentTasks(this, mTaskSupervisor));
         mVrController = new VrController(mGlobalLock);
         mKeyguardController = mTaskSupervisor.getKeyguardController();
+        mLockscreenAppSession = new LockscreenAppSessionController(this);
         mPackageConfigPersister = new PackageConfigPersister(mTaskSupervisor.mPersisterQueue, this);
         mPackageUpdateManager = new PackageUpdateManager(this);
     }
@@ -4312,6 +4315,21 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     }
 
     @Override
+    public boolean startLockscreenAppSession(String packageName, int userId) {
+        mAmInternal.enforceCallingPermission(CONTROL_KEYGUARD, "startLockscreenAppSession");
+        enforceNotIsolatedCaller("startLockscreenAppSession");
+        if (TextUtils.isEmpty(packageName)) {
+            return false;
+        }
+        final long token = Binder.clearCallingIdentity();
+        try {
+            return mLockscreenAppSession.start(packageName, userId);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @Override
     public void keyguardGoingAway(int flags) {
         mAmInternal.enforceCallingPermission(CONTROL_KEYGUARD, "unlock keyguard");
         enforceNotIsolatedCaller("keyguardGoingAway");
@@ -5885,6 +5903,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     void sleepIfNeededLocked() {
         if (mRootWindowContainer.hasAwakeDisplay() || mSleeping) return;
         mSleeping = true;
+        mLockscreenAppSession.onSleepLocked();
         try (var unused = mActivityStateUpdater.startBatchSession()) {
             FrameworkStatsLog.write(FrameworkStatsLog.ACTIVITY_MANAGER_SLEEP_STATE_CHANGED,
                     FrameworkStatsLog.ACTIVITY_MANAGER_SLEEP_STATE_CHANGED__STATE__ASLEEP);
@@ -6897,6 +6916,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                         /* windowingModes= */ null, /* activityTypes= */ null, /* onTop= */ true);
                 mWindowOrganizerController.startNewTransition(TRANSIT_TO_FRONT, wct);
             }
+        }
+
+        @Override
+        public boolean isLockscreenAppSessionUid(int uid) {
+            return mLockscreenAppSession.isRestrictedUid(uid);
         }
 
         @Override
