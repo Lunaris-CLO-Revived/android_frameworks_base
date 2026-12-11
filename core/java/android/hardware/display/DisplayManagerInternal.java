@@ -642,6 +642,8 @@ public abstract class DisplayManagerInternal {
         @Display.StateReason
         public int policyReason;
 
+        public boolean skipScreenOffTransition;
+
         // If true, the proximity sensor overrides the screen state when an object is
         // nearby, turning it off temporarily until the object is moved away.
         public boolean useProximitySensor;
@@ -710,6 +712,7 @@ public abstract class DisplayManagerInternal {
         public void copyFrom(DisplayPowerRequest other) {
             policy = other.policy;
             policyReason = other.policyReason;
+            skipScreenOffTransition = other.skipScreenOffTransition;
             useProximitySensor = other.useProximitySensor;
             screenBrightnessOverride = other.screenBrightnessOverride;
             screenBrightnessOverrideTag = other.screenBrightnessOverrideTag;
@@ -733,6 +736,7 @@ public abstract class DisplayManagerInternal {
         public boolean equals(DisplayPowerRequest other) {
             return other != null
                     && policy == other.policy
+                    && skipScreenOffTransition == other.skipScreenOffTransition
                     && useProximitySensor == other.useProximitySensor
                     && floatEquals(screenBrightnessOverride, other.screenBrightnessOverride)
                     && Objects.equals(screenBrightnessOverrideTag,
@@ -762,6 +766,7 @@ public abstract class DisplayManagerInternal {
         @Override
         public String toString() {
             return "policy=" + policyToString(policy)
+                    + ", skipScreenOffTransition=" + skipScreenOffTransition
                     + ", useProximitySensor=" + useProximitySensor
                     + ", screenBrightnessOverride=" + screenBrightnessOverride
                     + ", screenAutoBrightnessAdjustmentOverride="

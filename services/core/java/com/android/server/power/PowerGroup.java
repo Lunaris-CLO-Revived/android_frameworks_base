@@ -624,6 +624,8 @@ public class PowerGroup {
         }
 
         mDisplayPowerRequest.policyReason = policyReason;
+        mDisplayPowerRequest.skipScreenOffTransition = !isInteractive(wakefulness)
+                && mLastSleepReason == PowerManager.GO_TO_SLEEP_REASON_TOUCH_ANIMATION_COMPLETE;
         mDisplayPowerRequest.policy = policy;
     }
 
