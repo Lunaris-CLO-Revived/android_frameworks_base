@@ -256,7 +256,6 @@ java_library {
 
         "com.android.sysprop.localization",
         "PlatformProperties",
-        "vendor.lineage.health-V2-java",
         "SurfaceFlingerProperties",
     ],
     sdk_version: "core_platform",
