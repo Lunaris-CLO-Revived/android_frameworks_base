@@ -155,6 +155,7 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -789,6 +790,17 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             }
         }
 
+        if ((params.installFlags & PackageManager.INSTALL_ENABLE_ROLLBACK) != 0) {
+            if (mContext.checkCallingOrSelfPermission(Manifest.permission.MANAGE_ROLLBACKS)
+                    != PackageManager.PERMISSION_GRANTED &&
+                    mContext.checkCallingOrSelfPermission(Manifest.permission.TEST_MANAGE_ROLLBACKS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                throw new SecurityException(
+                        "INSTALL_ENABLE_ROLLBACK requires the MANAGE_ROLLBACKS permission or the "
+                                + "TEST_MANAGE_ROLLBACKS permission");
+            }
+        }
+
         // App package name and label length is restricted so that really long strings aren't
         // written to disk.
         if (params.appPackageName != null && !isValidPackageName(params.appPackageName)) {
@@ -892,6 +904,16 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                         != PackageManager.PERMISSION_GRANTED) {
                     throw new SecurityException(
                             "Setting rollback lifetime requires the MANAGE_ROLLBACKS permission");
+                }
+                final long maxRollbackLifetimeMillis = 365 * DateUtils.DAY_IN_MILLIS;
+                if (params.rollbackLifetimeMillis > maxRollbackLifetimeMillis) {
+                    Slog.e(
+                            TAG,
+                            "rollbackLifetimeMillis "
+                                    + params.rollbackLifetimeMillis
+                                    + " exceeds the maximum allowed. Capping to "
+                                    + maxRollbackLifetimeMillis);
+                    params.rollbackLifetimeMillis = maxRollbackLifetimeMillis;
                 }
             } else if (params.rollbackLifetimeMillis < 0) {
                 throw new IllegalArgumentException("rollbackLifetimeMillis can't be negative.");
@@ -1069,6 +1091,11 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                     Binder.restoreCallingIdentity(ident);
                 }
             }
+            if (params.volumeUuid != null && params.appPackageName != null
+                    && mPm.isPackageDeviceAdmin(params.appPackageName, userId)) {
+                throw new IllegalArgumentException(
+                        "Device Admin can only be installed on internal storage.");
+            }
         }
 
         if (params.originatingUri != null
@@ -1083,6 +1110,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
 
         if (params.whitelistedRestrictedPermissions != null) {
+            params.whitelistedRestrictedPermissions =
+                    new ArrayList<>(new HashSet<>(params.whitelistedRestrictedPermissions));
             params.whitelistedRestrictedPermissions.retainAll(
                     mPm.getAllPlatformRestrictedPermissions());
         }
@@ -1512,6 +1541,18 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     @Override
     public ParceledListSlice<SessionInfo> getAllSessions(int userId) {
         final int callingUid = Binder.getCallingUid();
+        return getAllSessions(userId, callingUid);
+    }
+
+    /**
+     * Overload of {@link #getAllSessions(int)} that allows passing a specific UID to be used
+     * for {@link SessionInfo} generation and filtering.
+     *
+     * @param userId the user to get sessions for
+     * @param filterCallingUid the UID used for {@link SessionInfo} scrubbing and filtering
+     */
+    ParceledListSlice<SessionInfo> getAllSessions(int userId, int filterCallingUid) {
+        final int callingUid = Binder.getCallingUid();
         final Computer snapshot = mPm.snapshotComputer();
         snapshot.enforceCrossUserPermission(callingUid, userId, true, false, "getAllSessions");
 
@@ -1521,11 +1562,12 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 final PackageInstallerSession session = mSessions.valueAt(i);
                 if (session.userId == userId && !session.hasParentSessionId()
                         && !(session.isStaged() && session.isDestroyed())) {
-                    result.add(session.generateInfoForCaller(false /* includeIcon */, callingUid));
+                    result.add(session.generateInfoForCaller(false /* includeIcon */,
+                            filterCallingUid));
                 }
             }
         }
-        result.removeIf(info -> shouldFilterSession(snapshot, callingUid, info));
+        result.removeIf(info -> shouldFilterSession(snapshot, filterCallingUid, info));
 
         return new ParceledListSlice<>(result);
     }
