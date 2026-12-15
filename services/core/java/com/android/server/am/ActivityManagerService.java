@@ -21297,6 +21297,21 @@ public class ActivityManagerService extends IActivityManager.Stub
         return AxExtServiceFactory.getSpoofManager().getTrickyStorePatch();
     }
 
+    @Override
+    public void setSpoofTrickyStoreKeyBox(String keybox) {
+        mContext.enforceCallingOrSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS,
+                "TrickyStore keybox requires WRITE_SECURE_SETTINGS");
+        if (UserHandle.getUserId(Binder.getCallingUid()) != UserHandle.USER_SYSTEM) {
+            throw new SecurityException("TrickyStore keybox is managed by the system user");
+        }
+        long token = Binder.clearCallingIdentity();
+        try {
+            AxExtServiceFactory.getSpoofManager().setTrickyStoreKeyBox(keybox);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
     // Set of IntentCreatorToken objects that are currently active.
     private static final Map<IntentCreatorToken.Key, WeakReference<IntentCreatorToken>>
             sIntentCreatorTokenCache = new ConcurrentHashMap<>();

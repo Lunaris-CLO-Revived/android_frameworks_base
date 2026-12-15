@@ -29,4 +29,6 @@ public interface IAxSpoofManager {
     String getTrickyStoreKeyBox();
 
     String getTrickyStorePatch();
+
+    void setTrickyStoreKeyBox(String keybox);
 }

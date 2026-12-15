@@ -23,17 +23,21 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.database.ContentObserver;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.security.pif.PlayIntegritySpoofService;
+import android.security.trickystore.KeyBoxManager;
 import android.security.trickystore.TrickyStoreService;
+import android.util.Base64;
 import android.util.Log;
 
 import com.android.internal.util.lunaris.PixelDeviceRepository;
 import com.android.server.NtServiceInjector;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -45,6 +49,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class AxSpoofManager implements IAxSpoofManager {
@@ -57,6 +62,15 @@ public class AxSpoofManager implements IAxSpoofManager {
             Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX,
             Settings.Secure.SPOOF_TRICKYSTORE_PATCH,
     };
+
+    private static final String TRICKYSTORE_ENABLED_KEY = "spoof_trickystore_enabled";
+    private static final String KEYBOX_SOURCE_KEY = "spoof_trickystore_keybox_source";
+    private static final String[] REVOCATION_KEYS = {
+            "spoof_trickystore_last_revocation_status",
+            "spoof_trickystore_last_revocation_reason",
+            "spoof_trickystore_cached_revoked_serials",
+    };
+    private static final int KEYBOX_PAYLOAD_LIMIT = 256 * 1024;
 
     private static final long REFRESH_INTERVAL_MS = TimeUnit.HOURS.toMillis(1);
     // A fresh install has no PIF config yet, so don't make it wait a
@@ -725,8 +739,99 @@ public class AxSpoofManager implements IAxSpoofManager {
 
     @Override
     public String getTrickyStoreKeyBox() {
-        if (!mActivated) return null;
+        if (!mActivated || !canReadTrickyStoreKeybox()) return null;
+        long token = Binder.clearCallingIdentity();
+        try {
+            if (Settings.System.getIntForUser(mResolver, TRICKYSTORE_ENABLED_KEY, 1,
+                    UserHandle.USER_SYSTEM) == 0) {
+                return null;
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
         return getCached(Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX);
+    }
+
+    @Override
+    public void setTrickyStoreKeyBox(String payload) {
+        if (!mReady) throw new IllegalStateException("Spoof service is starting");
+        if (payload == null) throw new IllegalArgumentException("Missing keybox");
+        if (!payload.isEmpty()) {
+            if (payload.length() > KEYBOX_PAYLOAD_LIMIT) {
+                throw new IllegalArgumentException("Keybox is too large");
+            }
+            String xml;
+            try {
+                xml = new String(Base64.decode(payload, Base64.DEFAULT), StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Keybox is not Base64 encoded");
+            }
+            KeyBoxManager manager = new KeyBoxManager();
+            if (!manager.parseKeybox(xml) || !manager.hasKeyboxes()) {
+                throw new IllegalArgumentException("Keybox contains no usable signing key");
+            }
+        }
+        if (!Settings.Secure.putStringForUser(mResolver, Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX,
+                payload, UserHandle.USER_SYSTEM)) {
+            throw new IllegalStateException("Cannot save imported keybox");
+        }
+        Settings.Secure.putStringForUser(mResolver, KEYBOX_SOURCE_KEY,
+                payload.isEmpty() ? "" : "user", UserHandle.USER_SYSTEM);
+        for (String key : REVOCATION_KEYS) {
+            Settings.Secure.putStringForUser(mResolver, key, "", UserHandle.USER_SYSTEM);
+        }
+        Settings.Secure.putLongForUser(mResolver, "spoof_trickystore_last_revocation_check",
+                0, UserHandle.USER_SYSTEM);
+        mHandler.post(() -> {
+            refreshKey(Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX);
+            TrickyStoreService.getInstance().initialize();
+            killGmsFamily();
+        });
+    }
+
+    private boolean canReadTrickyStoreKeybox() {
+        int uid = Binder.getCallingUid();
+        if (uid == android.os.Process.SYSTEM_UID || uid == android.os.Process.ROOT_UID) return true;
+        String[] packages = mContext.getPackageManager().getPackagesForUid(uid);
+        if (packages == null) return false;
+        for (String pkg : packages) {
+            if (TrickyStoreService.XPOSED_PACKAGES.contains(pkg)) return false;
+        }
+        String targets = getCached(Settings.Secure.SPOOF_TRICKYSTORE_TARGET);
+        if (targets == null) return false;
+        boolean allowed = false;
+        try {
+            if (targets.trim().startsWith("[")) {
+                JSONArray entries = new JSONArray(targets);
+                for (int i = 0; i < entries.length(); i++) {
+                    JSONObject entry = entries.getJSONObject(i);
+                    for (String pkg : packages) {
+                        if (pkg.equals(entry.optString("package"))) {
+                            if ("SKIP".equalsIgnoreCase(entry.optString("mode"))) return false;
+                            allowed = true;
+                        }
+                    }
+                }
+            } else {
+                for (String raw : targets.split("\n")) {
+                    String target = raw.trim();
+                    if (target.isEmpty() || target.startsWith("#")) continue;
+                    boolean skipped = target.endsWith("-");
+                    if (skipped || target.endsWith("!") || target.endsWith("?")) {
+                        target = target.substring(0, target.length() - 1).trim();
+                    }
+                    for (String pkg : packages) {
+                        if (pkg.equals(target)) {
+                            if (skipped) return false;
+                            allowed = true;
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            return false;
+        }
+        return allowed;
     }
 
     @Override
