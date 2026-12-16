@@ -474,7 +474,6 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                                     // Nothing to do here
                                 }
                             }
-                            }
                         } else {
                             systemInfoView.adjustVisibility(baseVis)
                         }
