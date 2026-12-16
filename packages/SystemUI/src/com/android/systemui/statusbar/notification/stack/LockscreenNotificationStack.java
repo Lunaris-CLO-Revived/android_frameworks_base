@@ -179,7 +179,7 @@ class LockscreenNotificationStack {
                     && child instanceof ExpandableNotificationRow;
             if (!includeShelfRow && wasShowingShelf
                     && state.getYTranslation() >= shelfState.getYTranslation()) {
-                state.setAlpha(0f);
+                state.setAlpha(0f, "lockscreen stack");
             }
             if (state.gone || ((state.hidden || state.inShelf) && !includeShelfRow)
                     || state.getAlpha() == 0f) {
@@ -300,7 +300,7 @@ class LockscreenNotificationStack {
                 continue;
             }
             if (state.inShelf) {
-                state.setAlpha(state.getAlpha() * amount);
+                state.setAlpha(state.getAlpha() * amount, "lockscreen stack");
             }
             state.inShelf = false;
             state.hidden = false;
@@ -319,15 +319,16 @@ class LockscreenNotificationStack {
                 }
             }
             if (i >= VISIBLE_CARDS) {
-                state.setAlpha(state.getAlpha() * (1f - amount));
+                state.setAlpha(state.getAlpha() * (1f - amount), "lockscreen stack");
                 state.hidden = amount == 1f;
             } else {
-                state.setAlpha(state.getAlpha() * (1f - depth * ALPHA_STEP * amount));
+                state.setAlpha(state.getAlpha() * (1f - depth * ALPHA_STEP * amount),
+                        "lockscreen stack");
             }
         }
 
         if (collapsed && wasShowingShelf) {
-            shelfState.setAlpha(shelfState.getAlpha() * (1f - amount));
+            shelfState.setAlpha(shelfState.getAlpha() * (1f - amount), "lockscreen stack");
             shelfState.hidden = amount == 1f;
         }
         updateShelf(algorithmState, shelfState, showShelf, naturalBottom, bottom, amount);

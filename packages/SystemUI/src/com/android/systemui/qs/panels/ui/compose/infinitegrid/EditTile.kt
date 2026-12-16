@@ -1434,7 +1434,6 @@ private fun Modifier.keyboardShortcuts(
             }
         }
     }
-    }
 }
 
 private object EditModeTileDefaults {

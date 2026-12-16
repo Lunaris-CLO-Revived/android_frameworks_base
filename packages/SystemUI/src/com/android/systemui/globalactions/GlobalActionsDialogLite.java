@@ -3007,7 +3007,6 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         void willCreate() {
         }
-        }
     }
 
     private final class DeviceControlsAction extends SinglePressAction {

@@ -103,7 +103,6 @@ import com.android.systemui.notifications.ui.YSpace;
 import com.android.systemui.flags.FeatureFlags;
 import com.android.systemui.flags.Flags;
 import com.android.systemui.qs.LunarisQsMotion;
-import com.android.systemui.qs.flags.QSComposeFragment;
 import com.android.systemui.qs.panels.ui.compose.LunarisQsTileBackgroundGradient;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
