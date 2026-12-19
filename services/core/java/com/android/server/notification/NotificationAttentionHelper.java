@@ -1168,7 +1168,6 @@ public final class NotificationAttentionHelper {
     private boolean isLedForcedOn(NotificationRecord nr) {
         return nr != null && mLineageNotificationLights.isForcedOn(nr.getSbn().getNotification());
     }
-    }
 
     boolean canShowLightsLocked(final NotificationRecord record, final Signals signals,
             boolean aboveThreshold) {
