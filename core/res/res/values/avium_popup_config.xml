@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2023 The Nameless-AOSP Project
+  Copyright (C) 2026 The AviumUI Project
+  SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <bool name="config_popUpView_defaultNotificationPortJump">false</bool>
+    <bool name="config_popUpView_defaultNotificationLandJump">false</bool>
+    <string-array name="config_popUpView_forceUpdateDpiPackages" translatable="false" />
+    <bool name="config_popUpView_defaultKeepMuteInMini">true</bool>
+    <integer name="config_popUpView_defaultSingleTapAction">1</integer>
+    <integer name="config_popUpView_defaultDoubleTapAction">2</integer>
+    <bool name="config_popUpView_defaultSettingsJump">true</bool>
+    <bool name="config_popUpView_defaultShareJump">true</bool>
+</resources>

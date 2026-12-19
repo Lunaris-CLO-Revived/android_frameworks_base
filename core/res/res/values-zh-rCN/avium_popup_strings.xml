@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2023 The Nameless-AOSP Project
+  Copyright (C) 2026 The AviumUI Project
+  SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="recent_task_option_pop_up">小窗模式</string>
+    <string name="pinned_window_dismiss_text">松手关闭</string>
+</resources>

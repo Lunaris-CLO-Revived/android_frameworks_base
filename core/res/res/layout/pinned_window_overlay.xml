@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2023 The Nameless-AOSP Project
+  Copyright (C) 2026 The AviumUI Project
+  SPDX-License-Identifier: Apache-2.0
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pinned_window_menu_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/pinned_window_menu_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/pinned_window_menu_shape"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/pinned_window_menu_mute_button"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_gravity="center"
+            android:background="@drawable/pinned_window_button_shape"
+            android:contentDescription="@null"
+            android:gravity="center"
+            android:src="@drawable/pinned_window_unmute" />
+
+        <View
+            android:id="@+id/menu_view_space"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center" />
+
+        <ImageButton
+            android:id="@+id/pinned_window_menu_scale_button"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_gravity="center"
+            android:background="@drawable/pinned_window_button_shape"
+            android:contentDescription="@null"
+            android:gravity="center"
+            android:src="@drawable/pinned_window_scale_large" />
+    </LinearLayout>
+</FrameLayout>

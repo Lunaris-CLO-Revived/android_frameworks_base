@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2023 The Nameless-AOSP Project
+  Copyright (C) 2026 The AviumUI Project
+  SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <color name="pinned_window_accent_color">@android:color/system_accent1_200</color>
+    <color name="pinned_window_button_background_color">#F2F0F2F2</color>
+    <color name="pinned_window_button_color">#CC06080A</color>
+    <color name="pinned_window_dim_color">#3306080A</color>
+</resources>
