@@ -1839,6 +1839,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
         }
         return (mService.mSupportsPictureInPicture
                 && options.getLaunchWindowingMode() == WINDOWING_MODE_PINNED)
+                || WindowConfiguration.isPopUpWindowMode(options.getLaunchWindowingMode())
                 || mService.mSupportsFreeformWindowManagement;
     }
 
@@ -3189,8 +3190,11 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
                                 callingPid, callingUid) == PERMISSION_GRANTED)) {
                     mRecentTasks.setFreezeTaskListReordering();
                 }
-                if (activityOptions.getLaunchRootTask() != null) {
-                    // Don't move home activity forward if there is a launch root set.
+                if (activityOptions.getLaunchRootTask() != null
+                        || WindowConfiguration.isPopUpWindowMode(
+                                activityOptions.getLaunchWindowingMode())) {
+                    // Don't move home activity forward if there is a launch root set
+                    // or we are launching into Pop-Up View.
                     moveHomeTaskForward = false;
                 }
             }
