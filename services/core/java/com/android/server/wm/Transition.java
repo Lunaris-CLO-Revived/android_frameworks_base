@@ -1352,7 +1352,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                         ? info.getChange(popUpTask.mRemoteToken.toWindowContainerToken()) : null;
                 final int changeMode = change != null ? change.getMode() : TRANSIT_CHANGE;
                 if (PopUpViewManagerInternal.get().applyPopUpSurfaceGeometryForTransition(
-                        popUpTask, targetInfo.mWindowingMode, changeMode, t, targetLeash)) {
+                        popUpTask, mTargets.get(i).mWindowingMode, changeMode, t, targetLeash)) {
                     continue;
                 }
             }
