@@ -271,7 +271,7 @@ fun DefaultEditTileGrid(
                 onClick = snapshotViewModel::undo,
                 colors =
                     IconButtonDefaults.iconButtonColors(
-                        containerColor = LocalAndroidColorScheme.current.surfaceEffect1,
+                        containerColor = CustomColorScheme.current.surfaceEffect1,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ),
             ) {

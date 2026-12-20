@@ -658,7 +658,7 @@ public class StatusBarNotificationActivityStarter implements NotificationActivit
             return false;
         }
         final ActivityInfo info = mActivityIntentHelper.getPendingTargetActivityInfo(
-                intent, mLockscreenUserManager.getCurrentUserId(), false /* onlyDirectBootAware */);
+                intent, mLockscreenUserManager.getCurrentUserId());
         if (info == null) {
             return false;
         }
