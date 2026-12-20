@@ -4548,7 +4548,7 @@ public class NotificationStackScrollLayout
 
     private boolean isOnLockscreenStackEmptySpace(float y) {
         final float stackTop = SceneContainerFlag.isEnabled()
-                ? mAmbientState.getStackTop() : mAmbientState.getStackY();
+                ? mAmbientState.getStackScrollTop() : mAmbientState.getStackY();
         if (y < stackTop) {
             return false;
         }
@@ -6592,7 +6592,7 @@ public class NotificationStackScrollLayout
         // Exclude the view's animated translation so the anchor follows lock screen transitions.
         final float viewTop = mTempInt2[1] - rootTop - getTranslationY();
         final float stackTop = (SceneContainerFlag.isEnabled()
-                ? mAmbientState.getStackTop() : mAmbientState.getTopPadding()) - previewTopOffset;
+                ? mAmbientState.getStackScrollTop() : mAmbientState.getTopPadding()) - previewTopOffset;
         final WindowInsets insets = root.getRootWindowInsets();
         final int bottomInset = insets != null ? insets.getInsetsIgnoringVisibility(
                 WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()).bottom : 0;
@@ -6616,7 +6616,7 @@ public class NotificationStackScrollLayout
                 : SystemBarUtils.getStatusBarHeight(mContext);
         final float previewTop = Math.max(0f, topInset + mPaddingBetweenElements - viewTop);
         final float stackTop = SceneContainerFlag.isEnabled()
-                ? mAmbientState.getStackTop() : mAmbientState.getTopPadding();
+                ? mAmbientState.getStackScrollTop() : mAmbientState.getTopPadding();
         return Math.max(0f, stackTop - previewTop);
     }
 
@@ -8818,14 +8818,13 @@ public class NotificationStackScrollLayout
         for (int i = 0; i < childCount; i++) {
             ExpandableView child = getChildAtIndex(i);
             if (child instanceof ExpandableNotificationRow row) {
-                NotificationEntry entry = row.getEntry();
-                if (entry == null) continue;
-                StatusBarNotification sbn = entry.getSbn();
+                StatusBarNotification sbn = row.getEntryAdapter() != null ? row.getEntryAdapter().getSbn() : null;
+                if (sbn == null) continue;
                 if (packageName != null && !packageName.equals(sbn.getPackageName())) {
                     continue;
                 }
                 row.setHideSensitive(hideSensitive, false, 0, 0);
-                onChildHeightChanged(child, true);
+                onChildHeightChanged(child, true, "onAppLockerUpdate");
             }
         }
         updateContentHeight();

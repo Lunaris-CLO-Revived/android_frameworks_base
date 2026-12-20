@@ -1385,7 +1385,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         return event.getActionMasked() == MotionEvent.ACTION_DOWN && useMiuiShadeAnimation()
                 && !isMistSeparateNotificationShade() && isQsFragmentCreated()
                 && mQs.getView() != null && (getExpanded() || isExpandImmediate()
-                        || shouldQuickSettingsIntercept(event.getX(), event.getY(), 0))
+                        || shouldQuickSettingsIntercept(event.getX(), event.getY(), 0, event))
                 && isTouchInQsArea(event.getX(), event.getY());
     }
 
@@ -1476,9 +1476,6 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             if (mQs.getView() != null && mQs.getView().getVisibility() != qsVisibility) {
                 mQs.getView().setVisibility(qsVisibility);
             }
-            if (mQs.getHeader() != null && mQs.getHeader().getVisibility() != qsVisibility) {
-                mQs.getHeader().setVisibility(qsVisibility);
-            }
             if (mNotificationStackScrollLayoutController.getView() != null
                     && mNotificationStackScrollLayoutController.getView().getVisibility() != nsslVisibility) {
                 mNotificationStackScrollLayoutController.getView().setVisibility(nsslVisibility);
@@ -1490,9 +1487,6 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             }
             if (mQs.getView() != null && mQs.getView().getVisibility() != qsVisibility) {
                 mQs.getView().setVisibility(qsVisibility);
-            }
-            if (mQs.getHeader() != null && mQs.getHeader().getVisibility() != qsVisibility) {
-                mQs.getHeader().setVisibility(qsVisibility);
             }
             if (isMistQsEnabled()) {
                 mNotificationStackScrollLayoutController.updateVisibility(true);
