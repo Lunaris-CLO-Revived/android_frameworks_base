@@ -556,6 +556,16 @@ object CommonTileDefaults {
         @ReadOnlyComposable
         get() = dimensionResource(id = R.dimen.common_tile_default_inactive_icon_corner_radius)
 
+    val InactiveCornerRadius: Dp
+        @Composable
+        @ReadOnlyComposable
+        get() = InactiveTileCornerRadius
+
+    val TileStartPadding: Dp
+        @Composable
+        @ReadOnlyComposable
+        get() = StartPadding
+
     val InactiveTileCornerRadius: Dp
         @Composable
         @ReadOnlyComposable

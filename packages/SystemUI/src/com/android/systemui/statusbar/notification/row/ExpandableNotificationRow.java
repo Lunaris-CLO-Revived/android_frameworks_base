@@ -3609,7 +3609,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     public void setMotoCompactPreview(boolean preview) {
         if (mMotoCompactPreview != preview) {
             mMotoCompactPreview = preview;
-            notifyHeightChanged(false /* needsAnimation */);
+            notifyHeightChanged(false /* needsAnimation */, "setMotoCompactPreview");
         }
     }
 
@@ -3720,7 +3720,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 mPublicLayout.setVisibility(mShowingPublic ? View.VISIBLE : View.INVISIBLE);
                 updateChildrenVisibility();
             }
-            notifyHeightChanged(true);
+            notifyHeightChanged(true, "setSensitive");
         }
     }
 

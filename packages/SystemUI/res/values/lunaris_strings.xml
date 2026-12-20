@@ -6,6 +6,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 
     <string name="lunaris_qs_brightness_slider">Brightness</string>
+    <string name="quick_settings_brightness_unable_adjust_msg">Can\'t adjust brightness because it\'s being controlled by the top app</string>
     <string name="lunaris_qs_volume_slider">Volume</string>
     <string name="lunaris_qs_brightness_tile">Brightness controls (2×2)</string>
     <string name="lunaris_qs_volume_tile">Volume controls (2×2)</string>
