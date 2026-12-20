@@ -927,10 +927,6 @@ constructor(
         view?.viewRootImpl?.let(dialogTransitionAnimator::cancelExitAnimations)
     }
 
-    override fun setHeaderListening(listening: Boolean) {
-        // Not needed, header will start listening as soon as it's composed.
-    }
-
     override fun notifyCustomizeChanged() {
         // Not needed, the Compose editor state is observed directly.
     }
