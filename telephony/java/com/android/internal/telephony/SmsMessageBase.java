@@ -116,7 +116,10 @@ public abstract class SmsMessageBase {
      */
     protected int mIndexOnIcc = -1;
 
-    /** TP-Message-Reference - Message Reference of sent message. @hide */
+    /**
+     * TP-Message-Reference - Message Reference of sent message.
+     * @hide
+     */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int mMessageRef;
 
