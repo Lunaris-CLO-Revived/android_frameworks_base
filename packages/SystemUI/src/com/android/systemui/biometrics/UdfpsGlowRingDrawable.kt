@@ -28,6 +28,7 @@ import android.provider.Settings
 import android.view.animation.PathInterpolator
 import com.android.systemui.res.R
 import kotlin.math.roundToInt
+import org.json.JSONObject
 
 class UdfpsGlowRingDrawable(context: Context) : Drawable() {
 
@@ -104,6 +105,31 @@ class UdfpsGlowRingDrawable(context: Context) : Drawable() {
         const val SCALE = 1.5f
         private const val INTRO_SCALE = 0.88f
         private const val INTRO_DURATION = 450L
+        private const val THEME_ENGINE_DATA = "theme_engine_data"
+        private const val THEME_UDFPS_CATEGORY = "android.theme.customization.udfps_icon"
+
+        fun isThemeStoreIconActive(context: Context): Boolean {
+            val raw =
+                try {
+                    Settings.Secure.getStringForUser(
+                        context.contentResolver,
+                        THEME_ENGINE_DATA,
+                        UserHandle.USER_CURRENT,
+                    )
+                } catch (_: Exception) {
+                    return false
+                }
+            if (raw.isNullOrEmpty()) return false
+            return try {
+                val categoryThemes = JSONObject(raw).optJSONObject("categoryThemes") ?: return false
+                val value = categoryThemes.optString(THEME_UDFPS_CATEGORY, "")
+                value.isNotEmpty() &&
+                    !value.equals("default", ignoreCase = true) &&
+                    !value.equals("none", ignoreCase = true)
+            } catch (_: Exception) {
+                false
+            }
+        }
 
         fun isDefaultIcon(context: Context, iconsInstalled: Boolean): Boolean =
             !iconsInstalled ||
