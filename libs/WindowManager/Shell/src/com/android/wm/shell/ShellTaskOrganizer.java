@@ -1235,6 +1235,40 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     }
 
     /**
+     * Finds the topmost visible root fullscreen standard task and its surface leash on the given
+     * display. Used for live split-screen drag previews from the system sidebar.
+     */
+    @Nullable
+    public Pair<RunningTaskInfo, SurfaceControl> getTopFullscreenStandardTask(int displayId) {
+        synchronized (mLock) {
+            TaskAppearedInfo best = null;
+            for (int i = 0; i < mTasks.size(); i++) {
+                final TaskAppearedInfo info = mTasks.valueAt(i);
+                final RunningTaskInfo taskInfo = info.getTaskInfo();
+                final SurfaceControl leash = info.getLeash();
+                if (taskInfo == null || leash == null || !leash.isValid()) {
+                    continue;
+                }
+                if (taskInfo.displayId != displayId
+                        || !taskInfo.isVisible
+                        || !taskInfo.isRunning
+                        || taskInfo.parentTaskId != ActivityTaskManager.INVALID_TASK_ID
+                        || taskInfo.getWindowingMode() != WINDOWING_MODE_FULLSCREEN
+                        || taskInfo.getActivityType() != WindowConfiguration.ACTIVITY_TYPE_STANDARD) {
+                    continue;
+                }
+                if (best == null
+                        || (taskInfo.isFocused && !best.getTaskInfo().isFocused)
+                        || (taskInfo.isFocused == best.getTaskInfo().isFocused
+                                && taskInfo.lastActiveTime > best.getTaskInfo().lastActiveTime)) {
+                    best = info;
+                }
+            }
+            return best != null ? Pair.create(best.getTaskInfo(), best.getLeash()) : null;
+        }
+    }
+
+    /**
      * Shows/hides the given task surface.  Not for general use as changing the task visibility may
      * conflict with other Transitions.  This is currently ONLY used to temporarily hide a task
      * while a drag is in session.
