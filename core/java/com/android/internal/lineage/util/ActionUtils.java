@@ -103,8 +103,8 @@ public class ActionUtils {
         final String packageName = lastTask.baseIntent.getComponent().getPackageName();
         final IActivityManager am = ActivityManagerNative.getDefault();
         final ActivityOptions opts = ActivityOptions.makeCustomAnimation(context,
-                org.lineageos.platform.internal.R.anim.last_app_in,
-                org.lineageos.platform.internal.R.anim.last_app_out);
+                R.anim.task_open_enter,
+                R.anim.task_open_exit);
 
         if (DEBUG) Log.d(TAG, "switching to " + packageName);
         am.moveTaskToFront(null, null, lastTask.id,

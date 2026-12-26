@@ -184,4 +184,5 @@
     <bool name="config_cleanupUnusedFingerprints">true</bool>
     <bool name="config_fingerprintWakeAndUnlock">true</bool>
     <bool name="config_enableAdvancedRotationSettings">true</bool>
+    <string-array name="notification_light_package_mapping" translatable="false" />
 </resources>

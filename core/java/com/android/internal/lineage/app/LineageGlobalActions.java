@@ -6,47 +6,30 @@
 package com.android.internal.lineage.app;
 
 import android.content.Context;
-import android.os.IBinder;
-import android.os.RemoteException;
-import android.os.ServiceManager;
-import android.util.Log;
+import android.os.UserHandle;
+import android.provider.Settings;
+import android.text.TextUtils;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class LineageGlobalActions {
 
-    private Context mContext;
+    private static final String POWER_MENU_ACTIONS = "power_menu_actions";
+    private static final String DELIMITER = "|";
 
-    private static ILineageGlobalActions sService;
+    private final Context mContext;
+
     private static LineageGlobalActions sLineageGlobalActionsInstance;
-
-    private static final String TAG = "LineageGlobalActions";
 
     private LineageGlobalActions(Context context) {
         Context appContext = context.getApplicationContext();
-        if (appContext != null) {
-            mContext = appContext;
-        } else {
-            mContext = context;
-        }
-
-        try {
-            sService = getService();
-        } catch (RemoteException e) {
-            sService = null;
-        }
-
-        if (sService == null) {
-            Log.wtf(TAG, "Unable to get LineageGlobalActionsService. The service either" +
-                    " crashed, was not started, or the interface has been called to early in" +
-                    " SystemServer init");
-        }
+        mContext = appContext != null ? appContext : context;
     }
 
     /**
-     * Get or create an instance of the {@link lineageos.app.LineageGlobalActions}
-     * @param context
-     * @return {@link LineageGlobalActions}
+     * Get or create an instance of {@link LineageGlobalActions}.
      */
     public static LineageGlobalActions getInstance(Context context) {
         if (sLineageGlobalActionsInstance == null) {
@@ -55,73 +38,53 @@ public class LineageGlobalActions {
         return sLineageGlobalActionsInstance;
     }
 
-    /** @hide */
-    static public ILineageGlobalActions getService() throws RemoteException {
-        if (sService != null) {
-            return sService;
-        }
-        IBinder b = ServiceManager.getService(
-                LineageContextConstants.LINEAGE_GLOBAL_ACTIONS_SERVICE);
-        sService = ILineageGlobalActions.Stub.asInterface(b);
-
-        if (sService == null) {
-            throw new RemoteException("Couldn't get " +
-                    LineageContextConstants.LINEAGE_GLOBAL_ACTIONS_SERVICE +
-                    " on binder");
-        }
-        return sService;
-    }
-
-
     /**
      * Update the action to the state.
-     * @param enabled a {@link Boolean} value
-     * @param action a {@link String} value
      */
     public void updateUserConfig(boolean enabled, String action) {
-        try {
-            getService().updateUserConfig(enabled, action);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
+        if (TextUtils.isEmpty(action)) {
+            return;
         }
+        List<String> actions = new ArrayList<>(getLocalUserConfig());
+        if (enabled && !actions.contains(action)) {
+            actions.add(action);
+        } else if (!enabled) {
+            actions.remove(action);
+        }
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                POWER_MENU_ACTIONS,
+                TextUtils.join(DELIMITER, actions),
+                UserHandle.USER_CURRENT);
     }
 
     /**
      * Get the user configuration as {@link List<String>}.
-     * @return {@link List<String>}
      */
     public List<String> getLocalUserConfig() {
-        try {
-            return getService().getLocalUserConfig();
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
+        String[] actions = getUserActionsArray();
+        return actions.length == 0 ? new ArrayList<>() : Arrays.asList(actions);
     }
 
     /**
      * Get the user configuration as {@link String[]} in the same order as in the power menu.
      * Actions are separated with | delimiter.
-     * @return {@link String[]}
      */
     public String[] getUserActionsArray() {
-        try {
-            return getService().getUserActionsArray();
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
+        String value = Settings.Secure.getStringForUser(
+                mContext.getContentResolver(),
+                POWER_MENU_ACTIONS,
+                UserHandle.USER_CURRENT);
+        if (TextUtils.isEmpty(value)) {
+            return new String[0];
         }
+        return value.split("\\|");
     }
 
     /**
-     * Check if user configuration ({@link List<String>}) contains
-     * preference ({@link String})
-     * @param preference {@link String}
-     * @return {@link boolean}
+     * Check if user configuration contains preference.
      */
     public boolean userConfigContains(String preference) {
-        try {
-            return getService().userConfigContains(preference);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
+        return getLocalUserConfig().contains(preference);
     }
 }

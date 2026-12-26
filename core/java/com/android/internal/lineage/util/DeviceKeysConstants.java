@@ -8,7 +8,7 @@ package com.android.internal.lineage.util;
 import android.content.ContentResolver;
 import android.os.UserHandle;
 
-import lineageos.providers.LineageSettings;
+import android.provider.Settings;
 
 public class DeviceKeysConstants {
     // Available custom actions to perform on a key press.
@@ -46,7 +46,7 @@ public class DeviceKeysConstants {
         }
 
         public static Action fromSettings(ContentResolver cr, String setting, Action def) {
-            return fromIntSafe(LineageSettings.System.getIntForUser(cr,
+            return fromIntSafe(Settings.System.getIntForUser(cr,
                     setting, def.ordinal(), UserHandle.USER_CURRENT));
         }
     }
