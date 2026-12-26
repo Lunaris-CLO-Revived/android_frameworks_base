@@ -48,8 +48,6 @@ import com.android.systemui.navigationbar.views.buttons.ReverseLinearLayout.Reve
 import com.android.systemui.res.R;
 import com.android.systemui.shared.system.QuickStepContract;
 
-import lineageos.providers.LineageSettings;
-
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.util.Objects;
@@ -89,7 +87,7 @@ public class NavigationBarInflaterView extends FrameLayout {
     private static final String ABSOLUTE_VERTICAL_CENTERED_SUFFIX = "C";
 
     private static final String KEY_NAVIGATION_HINT =
-            LineageSettings.System.NAVIGATION_BAR_HINT;
+            Settings.System.NAVIGATION_BAR_HINT;
 
     private static class Listener implements NavigationModeController.ModeChangedListener {
         private final WeakReference<NavigationBarInflaterView> mSelf;
@@ -142,9 +140,9 @@ public class NavigationBarInflaterView extends FrameLayout {
             @Override
             public void onChange(boolean selfChange, @Nullable Uri uri) {
                 if (Settings.System.getUriFor(
-                        LineageSettings.System.NAVIGATION_BAR_HINT).equals(uri)) {
+                        Settings.System.NAVIGATION_BAR_HINT).equals(uri)) {
                     mIsHintDisabled = Settings.System.getInt(mContext.getContentResolver(),
-                            LineageSettings.System.NAVIGATION_BAR_HINT, 1) == 0;
+                            Settings.System.NAVIGATION_BAR_HINT, 1) == 0;
                     mContext.getMainExecutor().execute(() -> {
                         onLikelyDefaultLayoutChange();
                     });
@@ -201,7 +199,7 @@ public class NavigationBarInflaterView extends FrameLayout {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         Uri navigationBarHint = Settings.System.getUriFor(
-                LineageSettings.System.NAVIGATION_BAR_HINT);
+                Settings.System.NAVIGATION_BAR_HINT);
         mContext.getContentResolver().registerContentObserver(navigationBarHint, false,
                 mContentObserver);
         mContentObserver.onChange(true, navigationBarHint);

@@ -105,4 +105,27 @@
     <!-- Whether to use LiveTap vibration -->
     <java-symbol type="bool" name="config_usesLivetapVibration" />
 
+
+    <!-- Migrated from lineage-sdk -->
+    <java-symbol type="bool" name="config_proximityCheckOnWake" />
+    <java-symbol type="integer" name="config_proximityCheckTimeout" />
+    <java-symbol type="bool" name="config_proximityCheckOnWakeEnabledByDefault" />
+    <java-symbol type="bool" name="config_dt2sGestureAvailable" />
+    <java-symbol type="bool" name="config_dt2sGestureEnabledByDefault" />
+    <java-symbol type="bool" name="config_enableLiveDisplay" />
+    <java-symbol type="integer" name="config_deviceLightCapabilities" />
+    <java-symbol type="integer" name="config_deviceHardwareKeys" />
+    <java-symbol type="integer" name="config_deviceHardwareWakeKeys" />
+    <java-symbol type="integer" name="config_longPressOnMenuBehavior" />
+    <java-symbol type="integer" name="config_longPressOnAppSwitchBehavior" />
+    <java-symbol type="bool" name="config_singleStageCameraKey" />
+    <java-symbol type="array" name="config_restartActionsList" />
+    <java-symbol type="bool" name="config_haveHigherAspectRatioScreen" />
+    <java-symbol type="dimen" name="config_buttonBrightnessSettingDefaultFloat" />
+    <java-symbol type="bool" name="config_cleanupUnusedFingerprints" />
+    <java-symbol type="bool" name="config_fingerprintWakeAndUnlock" />
+    <java-symbol type="bool" name="config_enableAdvancedRotationSettings" />
+    <java-symbol type="string" name="build_date" />
+    <java-symbol type="string" name="lineage_version" />
+    <java-symbol type="string" name="lineage_vendor_security_patch" />
 </resources>

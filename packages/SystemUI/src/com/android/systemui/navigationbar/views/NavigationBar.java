@@ -188,8 +188,6 @@ import java.util.concurrent.Executor;
 
 import javax.inject.Inject;
 
-import lineageos.providers.LineageSettings;
-
 /**
  * Contains logic for a navigation bar view.
  */
@@ -744,7 +742,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
     private boolean getShowNavigationBarHint() {
         return Settings.System.getIntForUser(
                 mContext.getContentResolver(),
-                LineageSettings.System.NAVIGATION_BAR_HINT, 1,
+                Settings.System.NAVIGATION_BAR_HINT, 1,
                 UserHandle.USER_CURRENT) == 1;
     }
 
@@ -1018,7 +1016,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
                 UserHandle.USER_ALL
         );
         mContext.getContentResolver().registerContentObserver(
-                LineageSettings.System.getUriFor(LineageSettings.System.NAVIGATION_BAR_HINT),
+                Settings.System.getUriFor(Settings.System.NAVIGATION_BAR_HINT),
                 false,
                 mNavBarObserver,
                 UserHandle.USER_ALL
