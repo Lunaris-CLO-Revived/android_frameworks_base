@@ -7057,6 +7057,8 @@ public final class Settings {
         /** @hide */
         public static final String NOTIFICATION_LIGHT_BRIGHTNESS_LEVEL_ZEN = "notification_light_brightness_level_zen";
         /** @hide */
+        public static final String ZEN_ALLOW_LIGHTS = "allow_lights";
+        /** @hide */
         public static final String NOTIFICATION_LIGHT_COLOR_AUTO = "notification_light_color_auto";
         /** @hide */
         public static final String NOTIFICATION_LIGHT_PULSE_CALL_COLOR = "notification_light_pulse_call_color";

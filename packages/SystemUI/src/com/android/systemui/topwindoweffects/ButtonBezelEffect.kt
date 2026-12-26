@@ -12,6 +12,7 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.PowerManager
 import android.os.UserHandle
+import android.provider.Settings
 import android.provider.Settings.Secure
 import android.view.KeyEvent
 import android.view.WindowManager

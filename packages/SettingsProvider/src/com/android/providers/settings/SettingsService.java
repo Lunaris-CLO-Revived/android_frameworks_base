@@ -95,8 +95,6 @@ final public class SettingsService extends Binder {
                 mProvider.dumpProto(fd);
             } else {
                 mProvider.dumpInternal(fd, pw, args);
-
-            }
             }
         } finally {
             Binder.restoreCallingIdentity(ident);

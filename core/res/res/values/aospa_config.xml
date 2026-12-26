@@ -180,7 +180,10 @@
         <item>restart_bootloader</item>
     </string-array>
     <bool name="config_haveHigherAspectRatioScreen">true</bool>
+    <integer name="config_deviceSupportsButtonBrightnessControl">0</integer>
     <dimen name="config_buttonBrightnessSettingDefaultFloat">1.0</dimen>
+    <integer name="config_deviceSupportsKeyboardBrightnessControl">0</integer>
+    <dimen name="config_keyboardBrightnessSettingDefaultFloat">1.0</dimen>
     <bool name="config_cleanupUnusedFingerprints">true</bool>
     <bool name="config_fingerprintWakeAndUnlock">true</bool>
     <bool name="config_enableAdvancedRotationSettings">true</bool>
