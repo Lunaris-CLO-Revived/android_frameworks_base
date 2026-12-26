@@ -75,6 +75,10 @@ public class LineageGlobalActions {
                 mContext.getContentResolver(),
                 POWER_MENU_ACTIONS,
                 UserHandle.USER_CURRENT);
+        if (value == null) {
+            return mContext.getResources().getStringArray(
+                    com.android.internal.R.array.config_globalActionsList);
+        }
         if (TextUtils.isEmpty(value)) {
             return new String[0];
         }

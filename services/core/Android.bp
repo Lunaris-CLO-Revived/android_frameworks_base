@@ -184,6 +184,8 @@ java_library_static {
         "service-telecom.stubs.system_server",
         "services.net",
         "vendor.lineage.health-V2-java",
+        "vendor.lineage.livedisplay-V1-java",
+        "vendor.lineage.touch-V1-java",
     ],
     plugins: ["ImmutabilityAnnotationProcessor"],
 

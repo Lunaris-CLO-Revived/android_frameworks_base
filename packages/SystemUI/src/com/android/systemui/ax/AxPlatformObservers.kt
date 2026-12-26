@@ -327,7 +327,12 @@ class AxPlatformObservers @Inject constructor(
         broadcastDreamState()
     }
 
-    private fun registerReadingMode() {}
+    private fun registerReadingMode() {
+        val svc = featureController.readingEnhancement ?: return
+        try {
+            stateManager.broadcastBool(AxPlatformClient.FEATURE_READING_MODE, svc.enabled)
+        } catch (_: Exception) {}
+    }
 
     private fun registerPowerShare() {
         if (!batteryController.isReverseSupported) return

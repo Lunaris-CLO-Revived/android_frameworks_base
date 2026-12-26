@@ -191,6 +191,7 @@ import dagger.assisted.AssistedFactory;
 import dagger.assisted.AssistedInject;
 
 
+import com.android.internal.lineage.app.LineageGlobalActions;
 import com.android.internal.lineage.util.PowerMenuUtils;
 
 import java.util.ArrayList;
@@ -799,7 +800,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     }
 
     private void createActionItems(boolean composeStyle) {
-        String[] userActions = mResources.getStringArray(com.android.internal.R.array.config_globalActionsList);
+        String[] userActions = LineageGlobalActions.getInstance(mContext).getUserActionsArray();
+        if (userActions == null) {
+            userActions = mResources.getStringArray(
+                    com.android.internal.R.array.config_globalActionsList);
+        }
         // Simple toggle style if there's no vibrator, otherwise use a tri-state
         if (!mHasVibrator) {
             mSilentModeAction = new SilentModeToggleAction();
