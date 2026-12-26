@@ -27,6 +27,8 @@ import android.graphics.drawable.shapes.RoundRectShape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import com.android.internal.R
+import com.android.internal.graphics.drawable.AxBlurCustomization
+import com.android.internal.graphics.drawable.AxBlurRimPainter
 import com.android.systemui.Flags.notificationShadeBlur
 import com.android.systemui.qs.panels.shared.model.LunarisQsRimSettings
 import com.android.systemui.qs.panels.shared.model.LunarisQsTileBackgroundGradientSettings
@@ -129,6 +131,23 @@ internal class NotificationTileRimDrawable(
         painter.draw(
             canvas, bounds.left.toFloat(), bounds.top.toFloat(),
             bounds.width().toFloat(), bounds.height().toFloat(), radii, density, 1f,
+        )
+    }
+}
+
+internal class NotificationSystemRimDrawable(
+    fill: Drawable,
+    private val rim: AxBlurCustomization.Rim,
+    private val radii: FloatArray,
+    private val density: Float,
+) : DrawableWrapper(fill) {
+    private val painter = AxBlurRimPainter()
+
+    override fun draw(canvas: Canvas) {
+        super.draw(canvas)
+        painter.draw(
+            canvas, rim, density, bounds.left.toFloat(), bounds.top.toFloat(),
+            bounds.right.toFloat(), bounds.bottom.toFloat(), 0f, radii, 255,
         )
     }
 }

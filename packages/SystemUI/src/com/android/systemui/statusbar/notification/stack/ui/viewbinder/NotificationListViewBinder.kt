@@ -20,6 +20,7 @@ import android.view.LayoutInflater
 import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.TraceUtils.traceAsync
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.internal.graphics.drawable.AxBlurCustomization
 import com.android.internal.logging.MetricsLogger
 import com.android.internal.logging.nano.MetricsProto
 import com.android.systemui.common.ui.ConfigurationState
@@ -78,7 +79,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -187,6 +190,15 @@ constructor(
         footer: FooterViewModel,
     ) {
         val qs = qsSettings.get()
+        val systemRimFlow =
+            callbackFlow {
+                val customization = AxBlurCustomization.getInstance(view.context)
+                trySend(customization.state.rim)
+                val listener = Runnable { trySend(customization.state.rim) }
+                customization.addListener(listener)
+                awaitClose { customization.removeListener(listener) }
+            }
+            .distinctUntilChanged()
         val style =
             combine(
                 qs.tileBackgroundGradientSettings,
@@ -195,16 +207,24 @@ constructor(
                 footer.isBlurSupported,
                 configurationInteractor.onAnyConfigurationChange,
             ) { gradient, rim, cos, blur, _ ->
+                if (cos) return@combine null
                 val useGradient = gradient.enabled && gradient.applyToNotifications
                 val appliedRim =
                     rim.takeIf { it.enabled && it[LunarisQsRimOption.NOTIFICATIONS] != 0 }
                 when {
-                    cos -> null
                     useGradient ->
                         resolveNotificationTileGradient(view.context, gradient, blur)
                             .copy(rim = appliedRim)
                     appliedRim != null ->
                         DisabledLunarisQsTileBackgroundGradient.copy(rim = appliedRim)
+                    else -> DisabledLunarisQsTileBackgroundGradient
+                }
+            }.combine(systemRimFlow) { appearance, systemRim ->
+                when {
+                    appearance == null -> null
+                    appearance.rim != null -> appearance
+                    systemRim.enabled -> appearance.copy(systemRim = systemRim)
+                    appearance.enabled -> appearance
                     else -> null
                 }
             }

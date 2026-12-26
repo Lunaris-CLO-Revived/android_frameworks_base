@@ -63,6 +63,7 @@ import androidx.annotation.Nullable;
 import com.android.app.animation.Interpolators;
 
 import com.android.internal.graphics.ColorUtils;
+import com.android.internal.graphics.drawable.AxBlurCustomization;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.common.ui.drawable.CosTileBorderDrawable;
 import com.android.systemui.qs.flags.MistQsMode;
@@ -74,6 +75,7 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.notification.ColorUpdateLogger;
 import com.android.systemui.statusbar.notification.row.FooterViewButton;
 import com.android.systemui.statusbar.notification.row.NotificationTileGradientDrawable;
+import com.android.systemui.statusbar.notification.row.NotificationSystemRimDrawable;
 import com.android.systemui.statusbar.notification.row.NotificationTileRimDrawable;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
 import com.android.systemui.statusbar.notification.stack.AnimationProperties;
@@ -616,12 +618,20 @@ public class FooterView extends StackScrollerDecorView {
                 sideClearAllBg.setColorFilter(new PorterDuffColorFilter(tileBgRgb, SRC_ATOP));
             }
         }
-        if (!useGradient && gradient != null && gradient.getRim() != null) {
-            final LunarisQsRimSettings rim = gradient.getRim();
-            applyTileRim(clearAllBg, rim, false);
-            applyTileRim(sideClearAllBg, rim, true);
-            applyTileRim(settingsBg, rim, false);
-            if (historyBg != null) applyTileRim(historyBg, rim, false);
+        if (!useGradient && gradient != null) {
+            if (gradient.getRim() != null) {
+                final LunarisQsRimSettings rim = gradient.getRim();
+                applyTileRim(clearAllBg, rim, false);
+                applyTileRim(sideClearAllBg, rim, true);
+                applyTileRim(settingsBg, rim, false);
+                if (historyBg != null) applyTileRim(historyBg, rim, false);
+            } else if (gradient.getSystemRim() != null) {
+                final AxBlurCustomization.Rim systemRim = gradient.getSystemRim();
+                applySystemRim(clearAllBg, systemRim, false);
+                applySystemRim(sideClearAllBg, systemRim, true);
+                applySystemRim(settingsBg, systemRim, false);
+                if (historyBg != null) applySystemRim(historyBg, systemRim, false);
+            }
         }
         final int buttonTextColor = useGradient ? gradient.getContentColorArgb() : onSurface;
         final ColorStateList buttonIconTint = ColorStateList.valueOf(buttonTextColor);
@@ -647,6 +657,20 @@ public class FooterView extends StackScrollerDecorView {
         }
     }
 
+    private float[] resolveRimRadii(GradientDrawable fill, boolean circular) {
+        if (circular) {
+            float[] radii = new float[8];
+            java.util.Arrays.fill(radii, getFloatingButtonSizePx() / 2f);
+            return radii;
+        }
+        float[] radii = fill.getCornerRadii();
+        if (radii == null) {
+            radii = new float[8];
+            java.util.Arrays.fill(radii, fill.getCornerRadius());
+        }
+        return radii;
+    }
+
     private void applyTileRim(Drawable background, LunarisQsRimSettings rim, boolean circular) {
         RippleDrawable ripple = (RippleDrawable) background.mutate();
         InsetDrawable inset = (InsetDrawable) ripple.getDrawable(0);
@@ -656,19 +680,20 @@ public class FooterView extends StackScrollerDecorView {
             fill.setCornerRadii(null);
             fill.setCornerRadius(rim.getCornerRadiusDp() * density);
         }
-        float[] radii;
-        if (circular) {
-            radii = new float[8];
-            java.util.Arrays.fill(radii, getFloatingButtonSizePx() / 2f);
-        } else {
-            radii = fill.getCornerRadii();
-            if (radii == null) {
-                radii = new float[8];
-                java.util.Arrays.fill(radii, fill.getCornerRadius());
-            }
-        }
+        float[] radii = resolveRimRadii(fill, circular);
         inset.setDrawable(null);
         inset.setDrawable(new NotificationTileRimDrawable(fill, rim, radii, density));
+    }
+
+    private void applySystemRim(
+            Drawable background, AxBlurCustomization.Rim rim, boolean circular) {
+        RippleDrawable ripple = (RippleDrawable) background.mutate();
+        InsetDrawable inset = (InsetDrawable) ripple.getDrawable(0);
+        GradientDrawable fill = (GradientDrawable) inset.getDrawable();
+        float density = getResources().getDisplayMetrics().density;
+        float[] radii = resolveRimRadii(fill, circular);
+        inset.setDrawable(null);
+        inset.setDrawable(new NotificationSystemRimDrawable(fill, rim, radii, density));
     }
 
     private void applyTileBackground(Drawable background, @ColorInt int cosColor,

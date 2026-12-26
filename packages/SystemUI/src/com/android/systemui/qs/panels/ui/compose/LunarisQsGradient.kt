@@ -35,6 +35,7 @@ import androidx.core.graphics.ColorUtils
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.systemui.qs.composefragment.mist.LocalBlurEnabled
 import com.android.systemui.qs.panels.shared.model.LunarisQsGradientSettings
+import com.android.internal.graphics.drawable.AxBlurCustomization
 import com.android.systemui.qs.panels.shared.model.LunarisQsRimSettings
 import com.android.systemui.qs.panels.shared.model.LunarisQsTileBackgroundGradientSettings
 import kotlin.math.abs
@@ -81,6 +82,7 @@ internal data class LunarisQsTileBackgroundGradient(
     val rotation: Int,
     val brush: ShaderBrush,
     val rim: LunarisQsRimSettings? = null,
+    val systemRim: AxBlurCustomization.Rim? = null,
 ) {
     val contentColorArgb: Int
         get() = contentColor.toArgb()

@@ -42,6 +42,8 @@ import androidx.annotation.VisibleForTesting;
 import com.android.axion.blur.AxBlurBackgroundRenderer;
 import com.android.axion.blur.AxBlurColors;
 import com.android.axion.blur.model.AxBackdropBlurSettingsSpec;
+import com.android.internal.graphics.drawable.AxBlurCustomization;
+import com.android.internal.graphics.drawable.AxBlurRimPainter;
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable;
 import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.Dumpable;
@@ -77,6 +79,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
     @Nullable private LunarisQsTileBackgroundGradient mTileGradient;
     @Nullable private NotificationTileGradientDrawable mGradientFill;
     @Nullable private LunarisQsRimPainter mTileRim;
+    @Nullable private AxBlurCustomization.Rim mSystemRim;
+    @Nullable private AxBlurRimPainter mSystemRimPainter;
     @Nullable private float[] mTileRimOutlineRadii;
     private int mClipTopAmount;
     private int mTopOverlap;
@@ -350,15 +354,21 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     private void drawTileRim(Canvas canvas, Rect bounds, @Nullable Path cutout) {
-        if (mTileRim == null || mCosTileBackgroundEnabled || bounds.isEmpty()) return;
+        if (mCosTileBackgroundEnabled || bounds.isEmpty()) return;
         float[] radii = mTileRimOutlineRadii != null && !mExpandAnimationRunning
                 ? mTileRimOutlineRadii : mCornerRadii;
-        mTileRim.draw(canvas, bounds.left, bounds.top, bounds.width(), bounds.height(), radii,
-                getResources().getDisplayMetrics().density, mBackground.getAlpha() / 255f, cutout);
+        float density = getResources().getDisplayMetrics().density;
+        if (mTileRim != null) {
+            mTileRim.draw(canvas, bounds.left, bounds.top, bounds.width(), bounds.height(), radii,
+                    density, mBackground.getAlpha() / 255f, cutout);
+        } else if (mSystemRim != null && mSystemRimPainter != null) {
+            mSystemRimPainter.draw(canvas, mSystemRim, density, bounds.left, bounds.top,
+                    bounds.right, bounds.bottom, 0f, radii, cutout, mBackground.getAlpha(), null);
+        }
     }
 
     void setTileRimOutlineRadius(float radius) {
-        if (!mDontModifyCorners || mTileRim == null) return;
+        if (!mDontModifyCorners || (mTileRim == null && mSystemRim == null)) return;
         if (mTileRimOutlineRadii == null) {
             mTileRimOutlineRadii = new float[8];
         } else if (mTileRimOutlineRadii[0] == radius) {
@@ -395,11 +405,19 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
         var previousRim = mTileGradient != null ? mTileGradient.getRim() : null;
         var nextRim = applied != null ? applied.getRim() : null;
+        var previousSystemRim = mTileGradient != null ? mTileGradient.getSystemRim() : null;
+        var nextSystemRim = applied != null ? applied.getSystemRim() : null;
         mTileGradient = applied;
         if (!Objects.equals(previousRim, nextRim)) {
             mTileRim = nextRim != null ? new LunarisQsRimPainter(nextRim) : null;
-            if (mTileRim == null) mTileRimOutlineRadii = null;
         }
+        if (!Objects.equals(previousSystemRim, nextSystemRim)) {
+            mSystemRim = nextSystemRim;
+            if (mSystemRim != null && mSystemRimPainter == null) {
+                mSystemRimPainter = new AxBlurRimPainter();
+            }
+        }
+        if (mTileRim == null && mSystemRim == null) mTileRimOutlineRadii = null;
         updateBaseFill();
         invalidate();
     }
